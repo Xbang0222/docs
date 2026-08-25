@@ -138,6 +138,71 @@ description: "Frequently asked questions about using ruoli"
     To turn Fast mode off later, remove the `service_tier = "priority"` line and restart Codex.
   </Accordion>
 
+  <Accordion title="How to fix 401 Invalid token after updating Codex">
+    After updating the Codex CLI or App to version 149, you may see this error as soon as you send a request:
+
+    ```text
+    unexpected status 401 Unauthorized: Invalid token (request id: xxx),
+    url: https://ruoli.dev/v1/responses
+    ```
+
+    Think of it this way: **the key is not necessarily broken; the new Codex version may not be carrying it in the way the relay expects.** Enable OpenAI authentication in the provider configuration.
+
+    <Steps>
+      <Step title="Open the Codex Config JSON">
+        Open CC Switch and go to **Codex → Edit Provider → Config JSON**.
+
+        If you do not use CC Switch, open `~/.codex/config.toml` directly.
+      </Step>
+
+      <Step title="Find the active provider">
+        Check the `model_provider` value near the top of the file:
+
+        ```toml
+        model_provider = "ruoli"
+        ```
+
+        Then find the provider section with the same name:
+
+        ```toml
+        [model_providers.ruoli]
+        ```
+
+        Your provider may have a different name. Use the name from your own configuration.
+      </Step>
+
+      <Step title="Enable OpenAI authentication">
+        Add this setting inside that provider section:
+
+        ```toml
+        requires_openai_auth = true
+        ```
+
+        The completed section should look similar to this:
+
+        ```toml
+        [model_providers.ruoli]
+        name = "ruoli"
+        base_url = "https://ruoli.dev/v1"
+        wire_api = "responses"
+        requires_openai_auth = true
+        ```
+
+        <Warning>
+          If the configuration already contains `requires_openai_auth = false`, do not add a second line. Change `false` to `true`. Duplicate settings prevent Codex from reading the configuration.
+        </Warning>
+      </Step>
+
+      <Step title="Save and restart Codex">
+        Save the configuration, fully quit the Codex CLI or App, and open it again. Send another message; the `401 Invalid token` error should normally be gone.
+      </Step>
+    </Steps>
+
+    <Info>
+      This fix is for `401 Unauthorized: Invalid token` errors that started **after updating to version 149**. If the error remains, check whether the API Key is correct, active, and free of leading or trailing spaces.
+    </Info>
+  </Accordion>
+
   <Accordion title="What should I do if I see Stream disconnected before completion?">
     This error means the connection ended before Codex finished its response. It does not always mean the relay service is down. Check these four causes in order.
 

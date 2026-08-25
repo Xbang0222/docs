@@ -138,6 +138,71 @@ description: "ruoli 使用中的常见问题"
     如果以后不想使用 Fast 模式，删除 `service_tier = "priority"` 这一行，再重启 Codex 即可。
   </Accordion>
 
+  <Accordion title="Codex 更新后出现 401 Invalid token 解决办法">
+    更新 Codex CLI 或 App 到 149 版本后，如果请求一发送就出现下面的报错：
+
+    ```text
+    unexpected status 401 Unauthorized: Invalid token (request id: xxx),
+    url: https://ruoli.dev/v1/responses
+    ```
+
+    可以把它理解成：**钥匙本身没有坏，但新版 Codex 没有按照中转接口需要的方式把钥匙带上。**只需要在供应商配置中开启 OpenAI 鉴权即可。
+
+    <Steps>
+      <Step title="打开 Codex 配置 JSON">
+        打开 CC Switch，依次进入 **Codex → 编辑供应商 → 配置 JSON**。
+
+        如果你没有使用 CC Switch，也可以直接打开 `~/.codex/config.toml`。
+      </Step>
+
+      <Step title="找到当前使用的供应商">
+        先看文件顶部的 `model_provider` 填了什么：
+
+        ```toml
+        model_provider = "ruoli"
+        ```
+
+        然后找到名称相同的供应商配置块：
+
+        ```toml
+        [model_providers.ruoli]
+        ```
+
+        你的供应商名称不一定叫 `ruoli`，请以自己的配置为准。
+      </Step>
+
+      <Step title="开启 OpenAI 鉴权">
+        在这个供应商配置块中加入：
+
+        ```toml
+        requires_openai_auth = true
+        ```
+
+        放好以后大致如下：
+
+        ```toml
+        [model_providers.ruoli]
+        name = "ruoli"
+        base_url = "https://ruoli.dev/v1"
+        wire_api = "responses"
+        requires_openai_auth = true
+        ```
+
+        <Warning>
+          如果配置中已经有 `requires_openai_auth = false`，不要再添加一行。直接把 `false` 改成 `true`，否则重复配置会导致 Codex 无法读取文件。
+        </Warning>
+      </Step>
+
+      <Step title="保存并重启 Codex">
+        保存配置，完全退出 Codex CLI 或 App，然后重新打开。再次发送消息，`401 Invalid token` 通常就会消失。
+      </Step>
+    </Steps>
+
+    <Info>
+      这条方法针对的是**更新到 149 版本后才出现**的 `401 Unauthorized: Invalid token`。如果修改后仍然报错，再检查 API Key 是否填错、是否失效，以及令牌前后有没有多余空格。
+    </Info>
+  </Accordion>
+
   <Accordion title="出现 Stream disconnected before completion 怎么办？">
     这句报错的意思是：Codex 还没回答完，连接就提前断开了。它不一定是中转服务的问题，可以按下面四步依次排查。
 
