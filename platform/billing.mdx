@@ -8,18 +8,18 @@ description: "了解 ruoli 的计费方式和充值方法"
 ruoli 按实际 token 用量计费，费用计算公式：
 
 ```
-费用 = 分组倍率 × 模型倍率 × (输入 tokens + 输出 tokens × 输出倍率)
+费用 = 分组倍率 × (输入 tokens × 输入倍率 + 输出 tokens × 输出倍率)
 ```
 
 - **分组倍率**：你的令牌所在分组的倍率（见[模型与分组](/platform/models-and-groups)）
-- **模型倍率**：不同模型有不同的基础定价
+- **输入倍率**：该模型输入 token 的单价倍率
+- **输出倍率**：该模型输出 token 的单价倍率，通常高于输入
 
 在 [定价页面](https://ruoli.dev/pricing) 可以查看具体的模型价格：
 
 <Frame>
   <img src="/images/model-pricing.png" alt="模型定价界面" />
 </Frame>
-- **输出倍率**：输出 token 通常比输入 token 贵
 
 ## 充值
 
@@ -37,3 +37,5 @@ ruoli 按实际 token 用量计费，费用计算公式：
 在控制台可以查看：
 - **仪表盘**：总体用量趋势、模型分布、请求次数
 - **日志**：每一次 API 调用的详细记录（模型、token 数、费用）
+
+想在脚本或程序里用 API Key 直接查剩余额度，见 [余额查询](/platform/balance)。

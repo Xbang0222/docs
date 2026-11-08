@@ -8,18 +8,18 @@ description: "Learn about ruoli's billing model and how to add funds"
 ruoli bills by actual token usage. The cost formula is:
 
 ```
-Cost = Group Multiplier × Model Multiplier × (Input Tokens + Output Tokens × Output Multiplier)
+Cost = Group Multiplier × (Input Tokens × Input Multiplier + Output Tokens × Output Multiplier)
 ```
 
 - **Group Multiplier**: The multiplier of the group your token belongs to (see [Models & Groups](/en/platform/models-and-groups))
-- **Model Multiplier**: Different models have different base pricing
+- **Input Multiplier**: The per-token price multiplier for the model's input
+- **Output Multiplier**: The per-token price multiplier for the model's output, typically higher than input
 
 View specific model pricing on the [pricing page](https://ruoli.dev/pricing):
 
 <Frame>
   <img src="/images/model-pricing.png" alt="Model Pricing" />
 </Frame>
-- **Output Multiplier**: Output tokens are typically more expensive than input tokens
 
 ## Top-Up
 
@@ -37,3 +37,5 @@ You can also top up using a **redemption code** — enter the code on the Wallet
 In the console you can view:
 - **Dashboard**: Overall usage trends, model distribution, and request counts
 - **Logs**: Detailed records for each API call (model, token count, cost)
+
+To check your remaining quota with your API Key from a script or program, see [Check Your Balance](/en/platform/balance).

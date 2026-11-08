@@ -255,4 +255,15 @@ description: "ruoli 使用中的常见问题"
 
     不论用 Claude 官方还是第三方模型都建议关闭。详见 [关闭归属 Header](/tools/claude-code#关闭归属-header)。
   </Accordion>
+
+  <Accordion title="怎么用 API Key 查询余额？">
+    不用登录控制台，运行这一条命令就行（把 `sk-你的KEY` 换成你的 Key）：
+
+    ```bash
+    curl https://ruoli.dev/api/usage/token/ \
+      -H "Authorization: Bearer sk-你的KEY"
+    ```
+
+    返回里的 `total_available` 除以 500000 就是剩余金额（元）。无限额度令牌要先开启「允许查询用户额度」才能看到账户余额，详见 [余额查询](/platform/balance)。
+  </Accordion>
 </AccordionGroup>

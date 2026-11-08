@@ -255,4 +255,15 @@ description: "Frequently asked questions about using ruoli"
 
     Recommended whether you're on native Claude or a third-party model. See [Disable Attribution Header](/en/tools/claude-code#disable-attribution-header-required) for details.
   </Accordion>
+
+  <Accordion title="How do I check my balance with an API Key?">
+    No console login needed. Run this one command (replace `sk-YOUR-KEY` with your Key):
+
+    ```bash
+    curl https://ruoli.dev/api/usage/token/ \
+      -H "Authorization: Bearer sk-YOUR-KEY"
+    ```
+
+    Divide `total_available` in the response by 500000 to get the remaining amount in CNY. For an unlimited token, turn on **Allow querying user quota** first to see your account balance. See [Check Your Balance](/en/platform/balance).
+  </Accordion>
 </AccordionGroup>

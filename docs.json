@@ -42,6 +42,7 @@
                 "icon": "desktop",
                 "pages": [
                   "platform/billing",
+                  "platform/balance",
                   "platform/models-and-groups",
                   {
                     "group": "接入配置",
@@ -91,6 +92,7 @@
                 "icon": "desktop",
                 "pages": [
                   "en/platform/billing",
+                  "en/platform/balance",
                   "en/platform/models-and-groups",
                   {
                     "group": "Access & Setup",
