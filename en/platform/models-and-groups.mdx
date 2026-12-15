@@ -1,62 +1,33 @@
 ---
-title: "Models & Groups"
-description: "Marketplace and groups in plain language — read before creating a token"
+title: "Models and groups"
+description: "Find the exact model ID, eligible groups, and supported endpoints before setting up a key."
+keywords: ["Model Square", "groups", "model limits", "auto", "no available channel"]
 ---
 
-The two words that confuse first-timers most are model marketplace and groups. This page explains both as if you've never seen them before.
+In ruoli, the **model ID** selects the model. The **group** determines available routes and their pricing. The **endpoint** tells the client how to send the request. Check all three together.
 
-## What Is the Model Marketplace
+## Choose in Model Square
 
-Think of ruoli as a "supermarket for AI models."
+1. Sign in to [Model Square](https://ruoli.dev/pricing), find the model, and select **Copy model name**. Keep the capitalization, version, and suffix. A client’s display name can differ from the actual ID.
+2. Open **Details** and check **Endpoints**. Direct Codex connections need Responses. Direct Claude Code connections need Anthropic Messages.
+3. Check **Pricing by Group** and choose a group available to your account. Compare the same model, unit, currency, and usage. See [Billing and top-ups](/en/platform/billing).
 
-Lots of companies build large AI models — Anthropic's Claude, OpenAI's GPT, Google's Gemini, and various domestic Chinese models. Normally you'd sign up, top up, and configure each one separately — a hassle. ruoli puts them all on one shelf: with a single account and one API Key, you can call all of them.
+<Note>For example, if Codex uses `gpt-6.3-astra`, test that same ID over Responses. Switching to a different provider’s model over Chat changes two variables and leaves the original connection untested.</Note>
 
-That shelf is the [model marketplace](https://ruoli.dev/pricing). Open it and you can see:
+## Check three key settings
 
-- Which models are available right now
-- How much each one costs
+Open [API Keys](https://ruoli.dev/keys) and select **Edit** on the relevant row.
 
-<Info>
-**Prices are not fixed.** Just as grocery prices float with supply costs, the same model can cost differently across times and channels. So treat the marketplace price as authoritative — this doc doesn't hardcode amounts.
-</Info>
+| Setting | What to check |
+| --- | --- |
+| Group | Confirm it includes the model. You can choose another available group and click **Save changes** |
+| Advanced Settings → Model Limits | Leaving the list empty adds no restriction. Otherwise, the model must be both on the list and available to the group |
+| Quota, expiration, and IP allowlist | The key must be active and unexpired with quota available. If restricted, check the public IP your requests use |
 
-## What Is a Group
+Changing a key’s group affects every app using that key. To change only one app, create a separate key and verify it before deciding whether to disable the old one.
 
-This is the concept people stumble on most, but it's actually simple.
+## When to use automatic groups
 
-Back to the supermarket. For the same item (say, a bottle of cola), a store might buy from several suppliers:
+If `auto` is available, check or adjust candidates under **Auto group order**. With **Cross-group retry** enabled, failures in one group can trigger attempts in the next groups in order. A route change can affect cost and cache hits.
 
-- Supplier A: cheap, but occasionally out of stock
-- Supplier B: a bit pricier, but reliable supply
-- Supplier C: throws in a freebie
-
-AI models work the same way. For the same model (say Claude), ruoli connects several different supply channels behind the scenes — some cheaper, some more stable, some with better "caching" (repeated content costs less).
-
-ruoli bundles these channels by source, and each bundle is a group.
-
-When you create an API Key (token), you pick one group — like choosing which supply channel to use. That choice decides three things:
-
-1. Which models you can call
-2. Whether it's cheap or expensive
-3. How stable the channel is
-
-Each group also carries a multiplier, a discount factor — lower means cheaper. A multiplier of 0.3 is roughly 30% of the base price.
-
-<Warning>
-**Picking a group is the most common beginner mistake.** If the group you chose doesn't include the model you want, calls fail immediately with "no available channel" or "model not found."
-
-So before creating a token, check the [marketplace](https://ruoli.dev/pricing): which group is your model in?
-</Warning>
-
-## Two Examples
-
-There are many groups; here are two common ones to give you a feel. The full list and live prices are in the [marketplace](https://ruoli.dev/pricing):
-
-| Group | Multiplier | When to use |
-|-------|------------|-------------|
-| `cn` | 0.8 | Domestic Chinese models |
-| `gpt-pro` | 0.3 | GPT / Codex coding, want stability |
-
-## Got It Wrong / Want to Switch
-
-A group is bound to a token and can't be changed after creation. To switch, just create a new token with a different group — keep or delete the old one.
+For troubleshooting, a separate key with a fixed group makes results easier to compare. Model Square and `/v1/models` help you select a model. Generation also depends on route availability and the request itself. For “no available channel,” see the [FAQ](/en/platform/faq).

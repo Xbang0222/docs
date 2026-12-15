@@ -1,77 +1,54 @@
 ---
 title: "CC Switch"
-description: "Configure all AI tools to connect to ruoli with one click"
+description: "Import a ruoli key and choose a URL, model, and upstream format for each app."
+keywords: ["CC Switch", "direct", "local routing", "proxy", "model mapping", "Chat Completions"]
 ---
 
-CC Switch is a **setup helper** — it's not a model itself, but a tool that configures ruoli into command-line tools like Claude Code and Codex with one click, and lets you switch quickly between providers. It's the easiest option if you'd rather not edit config files by hand.
+CC Switch is a desktop app that manages local AI client settings. Install it from the [official website](https://ccswitch.io) or [releases](https://github.com/farion1231/cc-switch/releases). Check that the client you want to configure starts on this machine.
 
-[CC Switch](https://ccswitch.lovable.app) provides a graphical interface — open it and go, no installation needed.
+## Import from ruoli
 
-## Open CC Switch
+<Steps>
+  <Step title="Choose a key">
+    Open [API Keys](https://ruoli.dev/keys). In the key’s **…** menu, select **CC Switch**. You can skip the separate **Copy Connection Info** action.
+  </Step>
+  <Step title="Choose the app and primary model">
+    The import dialog opens on **Claude**. For Codex, switch **Application** to **Codex** first, enter a name, and choose `gpt-6.3-astra` as the **Primary Model**. For Claude Code, keep **Claude** selected and choose a Claude model.
 
-Visit [ccswitch.lovable.app](https://ccswitch.lovable.app) to get started.
+    The list may include models this key cannot use. Check the [key’s group and model limits](/en/platform/models-and-groups) and the matching endpoint below.
+  </Step>
+  <Step title="Confirm the import on your device">
+    Click **Open CC Switch** and allow the browser to open the desktop app. Verify the app, request URL, and model. Save and activate the provider. If the browser does nothing, use the manual setup below.
+  </Step>
+</Steps>
 
-The top tab bar lets you switch between different tools:
+<Warning>The import link contains your key. Open it only from the ruoli console on your own device. Keep it out of support messages and chats.</Warning>
 
-<Frame>
-  <img src="/images/cc-switch/main.png" alt="CC Switch main interface" />
-</Frame>
+## Add or check a provider manually
 
-## Add ruoli
+Choose the app in CC Switch and select **Add Provider → Custom Configuration**. Enter the ruoli key in **API Key** and check the upstream format under **Advanced Options**. These values assume the URL field takes a base URL.
 
-1. Click the **+** button in the top right to add a new configuration
-2. Fill in the provider details:
+| App and endpoint | Request URL | Upstream format | Connection |
+| --- | --- | --- | --- |
+| Codex + Responses | `https://ruoli.dev/v1` | Responses (native) | Direct |
+| Codex + Chat | `https://ruoli.dev/v1` | Chat Completions | Enable routing for Codex |
+| Claude Code + Messages | `https://ruoli.dev` | Anthropic Messages (native) | Direct |
 
-<Frame>
-  <img src="/images/cc-switch/config.png" alt="CC Switch configuration" />
-</Frame>
+- **Codex**. In **Model Mapping**, set the actual request model to the exact ID from [Model Square](https://ruoli.dev/pricing), such as `gpt-6.3-astra`. Choose any display name. Set the default explicitly if you add multiple models.
+- **Claude Code**. Set the primary model. If you use `sonnet`, `opus`, or `haiku`, check the model mapped to each alias. A group name cannot serve as a model ID.
 
-| Field | Value |
-|-------|-------|
-| Provider Name | Custom, e.g. `ruoli_claude` |
-| API Key | Your Key (get it from the Tokens page at [ruoli.dev](https://ruoli.dev)) |
-| Request URL | `https://ruoli.dev` |
+## When the model only accepts Chat
 
-3. Click **Save**
+Codex sends Responses requests. The local router in CC Switch translates them into Chat Completions and converts the streaming events back for Codex.
 
-## Configure Model Mapping
+1. Edit the **Codex** provider, select **Chat Completions** as the upstream format, and save.
+2. In **Codex → Routing**, select **Start routing**, choose the ruoli provider, and confirm. Some versions call this **Local Proxy** or **Takeover**.
+3. Verify that Codex routes to this provider and keep CC Switch running. Starting the routing service alone does not select a provider for Codex.
 
-Scroll down to configure model mapping, which maps Claude Code's model aliases to the models you want to use:
+The client configuration may now show `127.0.0.1`. This is the local router. Keep the ruoli URL in the provider settings in CC Switch. To return to direct mode, first choose a Responses-capable model and the native format.
 
-<Frame>
-  <img src="/images/cc-switch/models.png" alt="CC Switch model configuration" />
-</Frame>
+## Verify the switch
 
-| Field | Description |
-|-------|-------------|
-| Primary Model | Default model used by Claude Code |
-| Reasoning Model (Thinking) | Model used for deep reasoning |
-| Haiku Default Model | Model used when running `/model haiku` |
-| Sonnet Default Model | Model used when running `/model sonnet` |
-| Opus Default Model | Model used when running `/model opus` |
+Quit and reopen the client. Choose the configured model and send **Reply with OK** in a new chat. Match the key and model in [Usage Logs](https://ruoli.dev/usage-logs/common). If failover is on, check which provider actually handled the request.
 
-Check **Write to Global Config** to apply the configuration to all tools.
-
-## Switch Providers
-
-In the main interface, select the configuration you want to use to switch. Supports **automatic failover** — when one provider is unavailable, it automatically switches to the next one.
-
-## Import from ruoli Dashboard
-
-On the Tokens page at [ruoli.dev](https://ruoli.dev), click **Copy Connection Info** and paste it directly into CC Switch to complete the setup.
-
-## Supported Tools
-
-| Tool | Support |
-|------|---------|
-| Claude Code | Supported |
-| Codex | Supported |
-
-<Tip>
-Cherry Studio is not configured through CC Switch. See the [Cherry Studio configuration page](/en/tools/cherry-studio) to configure it manually. For other compatible tools, see [General Access](/en/tools/general-access).
-</Tip>
-
-<Info>
-**Official Website**: [ccswitch.lovable.app](https://ccswitch.lovable.app) ·
-**GitHub**: [github.com/farion1231/cc-switch](https://github.com/farion1231/cc-switch)
-</Info>
+See [Codex](/en/tools/codex), [Claude Code](/en/tools/claude-code), and the [CC Switch routing manual](https://github.com/farion1231/cc-switch/blob/main/docs/user-manual/en/4-proxy/4.1-service.md). Configure [Cherry Studio](/en/tools/cherry-studio) directly in the app.

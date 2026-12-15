@@ -1,41 +1,40 @@
 ---
-title: "Billing & Top-Up"
-description: "Learn about ruoli's billing model and how to add funds"
+title: "Billing and top-ups"
+description: "Check a payment, read model prices by group, and reconcile a request with its cost."
+keywords: ["wallet", "top-up", "billing", "usage", "cache", "group multiplier"]
 ---
 
-## Billing Model
+Use [Wallet](https://ruoli.dev/wallet) for your ruoli balance, [Model Square](https://ruoli.dev/pricing) for rates, and [Usage Logs](https://ruoli.dev/usage-logs/common) for actual charges. To check what a conversation cost, start with the logs.
 
-ruoli bills by actual token usage. The cost formula is:
+## Add funds or redeem a code
 
+1. Sign in and check the current balance in **Wallet**.
+2. Select an available amount and payment method. Confirm the payment and credit amounts before paying. If you have a redemption code, enter it and click **Redeem**.
+3. Return to Wallet and check your balance and payment record. If payment went through but the credit is missing, check the order status before paying again. Keep the order number, time, and amount for support.
+
+<Note>A quota on an API key limits that key’s spending. It does not add money to your account. An individual key can hit its cap while your wallet still has funds.</Note>
+
+## Read model prices
+
+Open the model details and check **Pricing by Group**. Match your key’s [group](/en/platform/models-and-groups), then check the pricing unit, billing method, and whether the displayed rate includes the group multiplier.
+
+| Billing method | What to check |
+| --- | --- |
+| Tokens | Compare input and output separately. Match units per thousand or per million tokens |
+| Cache reads and writes | Use the rate for each separately priced category. Avoid counting those tokens again as ordinary input |
+| Tiered or dynamic pricing | Check whether context length, service tier, or another condition changes the applicable price |
+| Per request or task | Check the model’s listed specifications and billing unit |
+
+For example, suppose the displayed rates are **per million tokens and already include the group multiplier**. For 2,000 ordinary input tokens and 500 output tokens with no other charges, use this estimate.
+
+```text
+Estimated cost = (2,000 × input rate + 500 × output rate) ÷ 1,000,000
 ```
-Cost = Group Multiplier × (Input Tokens × Input Multiplier + Output Tokens × Output Multiplier)
-```
 
-- **Group Multiplier**: The multiplier of the group your token belongs to (see [Models & Groups](/en/platform/models-and-groups))
-- **Input Multiplier**: The per-token price multiplier for the model's input
-- **Output Multiplier**: The per-token price multiplier for the model's output, typically higher than input
+Apply the group multiplier only once. For caching, long contexts, and other charges, use the applicable rates and the actual log entry.
 
-View specific model pricing on the [pricing page](https://ruoli.dev/pricing):
+## Reconcile a charge
 
-<Frame>
-  <img src="/images/model-pricing.png" alt="Model Pricing" />
-</Frame>
+Find the entry by time and key name in [Usage Logs](https://ruoli.dev/usage-logs/common). Check the model, group, input, output, cache usage, and cost. A conversation can produce multiple requests, for example when generation continues after a tool call or the client retries.
 
-## Top-Up
-
-Add funds on the **Wallet** page in the console:
-
-1. Log in to [ruoli.dev](https://ruoli.dev)
-2. Go to the **Wallet** page
-3. Enter the top-up amount
-4. Select a payment method to complete the top-up
-
-You can also top up using a **redemption code** — enter the code on the Wallet page to add funds.
-
-## Viewing Usage
-
-In the console you can view:
-- **Dashboard**: Overall usage trends, model distribution, and request counts
-- **Logs**: Detailed records for each API call (model, token count, cost)
-
-To check your remaining quota with your API Key from a script or program, see [Check Your Balance](/en/platform/balance).
+If a charge looks unexpected, provide the request ID, time, and redacted cost details to support. For programmatic access, see [Check your balance](/en/platform/balance).

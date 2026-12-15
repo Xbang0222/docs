@@ -1,77 +1,36 @@
 ---
 title: "介绍"
-description: "统一的 AI 模型 API 中转平台"
+description: "通过 ruoli 在常用的 AI 工具和自己的程序中调用模型。"
+keywords: ["ruoli", "API", "控制台", "接入", "使用日志"]
 ---
 
-ruoli（[ruoli.dev](https://ruoli.dev)）是一个 AI 模型 API 中转平台。一个 API Key，统一接口，访问 Claude、GPT、Gemini、Deepseek 等主流大模型。
+[ruoli](https://ruoli.dev) 提供多个模型的 API 接入服务。第一次使用，先选你要接入的工具。已经有密钥时，请确认它的分组包含目标模型，并支持工具使用的接口。
 
-## 控制台
-
-登录后进入控制台，可以查看系统通知、使用日志，以及快捷访问常用功能：
-
-<Frame>
-  <img src="/images/console-dashboard.png" alt="ruoli 控制台主界面" />
-</Frame>
-
-控制台右侧提供快捷入口：
-
-- **售后群组** — 联系售后支持
-- **使用教程** — 查看本文档
-- **监控站点** — 实时查看各渠道状态
-
-## 模型与定价
-
-在 [定价页面](https://ruoli.dev/pricing) 可以按供应商筛选模型，查看每个模型的输入/输出价格，以及按分组查看可用倍率：
-
-<Frame>
-  <img src="/images/model-pricing.png" alt="模型选择与定价界面" />
-</Frame>
-
-左侧可以按供应商（Anthropic、Google、OpenAI 等）和分组筛选，右侧展示每个模型的具体价格。
-
-## 创建令牌
-
-在令牌页面创建 API Key 时，选择分组决定价格倍率：
-
-<Frame>
-  <img src="/images/token-groups.png" alt="令牌分组选择界面" />
-</Frame>
-
-每个分组显示倍率和说明，例如 `gpt-pro` 为 0.3x 倍率，`cn` 为 0.8x 倍率。倍率越低越便宜。
-
-详见 [模型与分组](/platform/models-and-groups)。
-
-## 服务监控
-
-通过 [状态监控页面](https://status.ruoli.dev/status/all) 实时查看各渠道的运行状况和可用性：
-
-<Frame>
-  <img src="/images/status-monitor.png" alt="服务监控站点" />
-</Frame>
-
-## API 信息
-
-| 项目 | 值 |
-|------|-----|
-| API 地址（OpenAI 兼容） | `https://ruoli.dev/v1` |
-| API 地址（Anthropic / Gemini 原生） | `https://ruoli.dev`（不带 `/v1`） |
-| 认证方式 | `Authorization: Bearer sk-你的KEY` |
-
-<Info>地址带不带 `/v1` 取决于工具用的协议格式，详见 [通用接入](/tools/general-access)。</Info>
-
-## 下一步
-
-<CardGroup cols={2}>
+<Columns cols={2}>
   <Card title="快速开始" icon="rocket" href="/quickstart">
-    注册账号，获取 API Key
+    注册、选模型、创建密钥并验证第一条回复
   </Card>
-  <Card title="模型与分组" icon="layer-group" href="/platform/models-and-groups">
-    选择分组，了解定价
+  <Card title="常见问题" icon="circle-question" href="/platform/faq">
+    排查重新连接、401、模型不可用和流式中断
   </Card>
-  <Card title="CC Switch 一键配置" icon="arrow-right-arrow-left" href="/tools/cc-switch">
-    一键配置所有 AI 工具
-  </Card>
-  <Card title="充值与计费" icon="wallet" href="/platform/billing">
-    计费方式与充值
-  </Card>
-</CardGroup>
+</Columns>
+
+## 按工具接入
+
+| 工具 | 建议从这里开始 |
+| --- | --- |
+| [Codex](/tools/codex) | 用 GPT-6.3 Astra 和 Responses 配置桌面应用或 CLI |
+| [Claude Code](/tools/claude-code) | 使用 Anthropic Messages，检查模型别名 |
+| [Cherry Studio](/tools/cherry-studio) | 启用内置 New API 服务商 |
+| [CC Switch](/tools/cc-switch) | 导入密钥，按应用选择直连或本地路由 |
+| [通用接入](/tools/general-access) | 区分基础地址和完整接口，用终端验证请求 |
+
+## 常用入口
+
+- [模型广场](https://ruoli.dev/pricing)。复制模型 ID，查看支持的端点、分组和价格。了解[模型与分组](/platform/models-and-groups)。
+- [API 密钥](https://ruoli.dev/keys)。创建、复制、修改或禁用密钥。每个工具使用独立的密钥，方便核对费用和更换凭据。
+- [钱包](https://ruoli.dev/wallet)。查看余额和充值。详见[充值与计费](/platform/billing)或[用 API 查余额](/platform/balance)。
+- [使用日志](https://ruoli.dev/usage-logs/common)。按请求时间核对模型、密钥名称、用量与费用。
+- [服务状态](https://status.ruoli.dev/status/all)。查看监控项目是否异常。单次请求的排查还需要看错误消息和请求 ID。
+
+<Warning>密钥可以消耗账户额度。不要把密钥、导入链接或含密钥的截图发给 AI 或客服。发生泄露时，先[禁用并更换密钥](/platform/faq)。</Warning>

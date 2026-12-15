@@ -1,71 +1,67 @@
 ---
 title: "快速开始"
-description: "从注册到第一次成功调用，按这 6 步走"
+description: "选择模型、创建密钥，在你常用的工具里验证第一次调用。"
+keywords: ["注册", "API 密钥", "令牌", "分组", "验证", "Codex"]
 ---
 
-第一次用 ruoli，照这条线走一遍就能跑通。每一步都不复杂，关键是第 3 步选对分组——这是新手最容易卡住的地方。
+第一次接入 ruoli，先确认你用的工具需要哪种接口，再选模型。**用 Codex 或聊天客户端就能完成验证，全程不用跑命令。**
 
 <Steps>
-  <Step title="注册账号">
-    前往 [ruoli.dev](https://ruoli.dev) 注册并登录。支持 QQ 邮箱和 Gmail 注册。
+  <Step title="登录 ruoli">
+    打开 [ruoli 控制台](https://ruoli.dev)，按页面提示注册或登录。
   </Step>
 
-  <Step title="充值额度">
-    进入控制台的 **钱包** 页面，输入金额充值；也可以用兑换码到账。
+  <Step title="找到模型，记下对应分组">
+    在[模型广场](https://ruoli.dev/pricing)搜索模型，打开**详情**，核对**端点**和**按分组定价**。点击模型名旁的复制按钮，保存完整的模型 ID。
 
-    按实际 token 用量扣费，先充一点试用即可。详见[充值与计费](/platform/billing)。
+    | 你用的工具 | 先找支持这种接口的模型 |
+    | --- | --- |
+    | Codex 直连 | GPT 模型，例如 `gpt-6.3-astra`，选择 Responses 接口 |
+    | Claude Code 直连 | Anthropic Messages |
+    | Cherry Studio | 与客户端为该模型选择的协议一致 |
+
+    例如使用 Codex 时，在**模型广场**搜索 `gpt-6.3-astra`，选择包含它的 GPT 分组。同一个模型可能出现在多个分组里。记下你选的分组，创建密钥时要用。详见[模型与分组](/platform/models-and-groups)。
   </Step>
 
-  <Step title="先看模型广场，想好用哪个分组（关键）">
-    打开[模型广场](https://ruoli.dev/pricing)，确认：你想用的模型在哪个分组、价格多少。
-
-    分组直接决定你能调用哪些模型，选错分组创建的令牌，调用时会报「没有可用渠道」。所以先看一眼再建令牌。
-
-    不想细究的话：用 GPT / Codex 编码就选 `gpt-pro`，想用国产大模型就选 `cn`。其他分组和实时价格都在模型广场看，详见[模型与分组](/platform/models-and-groups)。
+  <Step title="确认可用额度">
+    到[钱包](https://ruoli.dev/wallet)查看余额。额度充足就继续，需要充值时可按页面提示付款或使用兑换码。测试调用也可能产生费用，详见[充值与计费](/platform/billing)。
   </Step>
 
-  <Step title="创建 API Key（令牌）">
-    1. 控制台进入 **令牌** 页，点 **添加令牌**
-    2. 填令牌名称
-    3. **选分组**（就是上一步想好的那个）
-    4. 可用模型按需选，留空 = 全部
-    5. 点 **创建**，复制 API Key
+  <Step title="创建 API 密钥">
+    打开 [API 密钥](https://ruoli.dev/keys)，点**创建 API 密钥**。
 
-    <Warning>API Key 只显示一次，请立刻保存。丢失需重建。</Warning>
+    1. 起一个能认出用途的名称，例如 `我的 Codex`。
+    2. 选择第 2 步记下的**分组**，设置额度和有效期。
+    3. 如果在**高级设置 → 模型限制**里选了模型，确保包含要用的完整 ID。留空表示不额外限制，仍受分组约束。
+    4. 保存后，在该密钥的菜单中点**复制密钥**。用 CC Switch 导入时可直接选择 **CC Switch**。
+
+    <Warning>把密钥当成密码保管。只填到可信客户端的密钥栏或本机终端的隐藏输入提示中。不要发到聊天框、群聊或截图里。已经发出去的密钥请立即禁用并换新。</Warning>
   </Step>
 
   <Step title="配置你的工具">
-    选你在用的工具，照它的页面配置。不确定？编码看 Claude Code，桌面聊天看 Cherry Studio，其他工具看[通用接入](/tools/general-access)。
+    按对应教程填写地址和模型 ID。使用 [CC Switch](/tools/cc-switch) 管理配置时，先选目标应用，再导入并启用 ruoli。
 
-    <CardGroup cols={2}>
-      <Card title="Claude Code" icon="terminal" href="/tools/claude-code">
-        Anthropic 的 AI 编码代理
-      </Card>
+    <Columns cols={2}>
       <Card title="Codex" icon="terminal" href="/tools/codex">
-        OpenAI 的 AI 编码代理
+        用 GPT-6.3 Astra 和 Responses 接入
+      </Card>
+      <Card title="Claude Code" icon="terminal" href="/tools/claude-code">
+        设置 Messages 接口和模型
       </Card>
       <Card title="Cherry Studio" icon="comments" href="/tools/cherry-studio">
-        跨平台桌面 AI 聊天客户端
+        添加服务商并选择聊天模型
       </Card>
       <Card title="通用接入" icon="plug" href="/tools/general-access">
-        任意支持自定义 API 地址的工具
+        其他客户端、脚本和终端测试
       </Card>
-    </CardGroup>
+    </Columns>
   </Step>
 
-  <Step title="验证是否成功">
-    配置完，跑这条命令确认能正常返回（把 `sk-你的KEY` 换成你的 Key）：
+  <Step title="发一句话，核对使用日志">
+    打开刚配置的工具，确认选中了 ruoli 和第 2 步的模型。新建对话，只发送 **请只回复 OK**。
 
-    ```bash
-    curl https://ruoli.dev/v1/chat/completions \
-      -H "Authorization: Bearer sk-你的KEY" \
-      -H "Content-Type: application/json" \
-      -d '{
-        "model": "claude-sonnet-4-20250514",
-        "messages": [{"role": "user", "content": "hi"}]
-      }'
-    ```
+    收到回复后，打开[使用日志](https://ruoli.dev/usage-logs/common)，按刚才的时间、密钥名称和模型核对记录。两边都对得上，就确认这次调用经过了 ruoli。
 
-    返回的 JSON 里有回复文本就说明接通了。报错就对照[常见问题](/platform/faq)排查。
+    如果显示「正在重新连接」，先看[常见问题](/platform/faq)。需要单独测接口时，再到[通用接入](/tools/general-access)选同一模型和协议，在系统终端运行示例。
   </Step>
 </Steps>

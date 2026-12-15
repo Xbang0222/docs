@@ -1,67 +1,63 @@
 ---
 title: "余额查询"
-description: "用 API Key 一条命令查剩余额度，不用登录控制台"
+description: "用 API 密钥查询账户余额和密钥剩余额度，正确识别无限额度。"
+keywords: ["余额", "额度", "user_quota", "total_available", "unlimited_quota"]
 ---
 
-想在脚本、程序或者别的工具里看看还剩多少钱？用你的 API Key 调一个接口就行。不用登录控制台，查询本身也不扣费。
+只想看 ruoli 账户还剩多少钱，直接打开[钱包](https://ruoli.dev/wallet)。如果要把余额接入脚本或客户端，请使用 `GET https://ruoli.dev/api/usage/token/`，保留末尾的斜杠。
 
-只需要两样东西：
+## 先确定你想查哪个数字
 
-| 项目 | 值 |
-|------|-----|
-| API Key | 在 [ruoli.dev](https://ruoli.dev) 控制台「令牌」页复制 |
-| 查询地址 | `https://ruoli.dev/api/usage/token/` |
+| 要查询的内容 | 读取字段 | 适用条件 |
+| --- | --- | --- |
+| 账户余额 | `data.user_quota.total_available` | 密钥开启了**允许查询用户额度** |
+| 密钥剩余额度 | `data.total_available` | `data.unlimited_quota` 为 `false` |
+| 密钥已用额度 | `data.total_used` | 只统计当前密钥 |
 
-## 查询余额
+<Warning>`unlimited_quota` 为 `true` 表示密钥自身没有消费上限。此时 `data.total_available` 可能为零或负数，不能用它判断账户余额或是否欠费。账户余额、模型权限和有效期仍然生效。</Warning>
 
-把下面命令里的 `sk-你的KEY` 换成你自己的 Key，然后运行：
+如需在程序里看账户余额，打开 [API 密钥](https://ruoli.dev/keys)，点对应密钥的**编辑 → 高级设置 → 允许查询用户额度**，然后**保存更改**。任何持有这把密钥的人都能看到整个账户的剩余和已用额度，只给可信的密钥开启。
+
+## 在终端查询
+
+打开系统终端，先运行下面的代码。出现 `ruoli API Key` 提示后再粘贴密钥并回车。输入时字符会隐藏。已在当前终端设置 `RUOLI_API_KEY` 时可直接跳到查询命令。
 
 <CodeGroup>
 
-```bash curl
-curl https://ruoli.dev/api/usage/token/ \
-  -H "Authorization: Bearer sk-你的KEY"
+```bash macOS / Linux (Bash, Zsh)
+printf 'ruoli API Key: '; IFS= read -rs RUOLI_API_KEY; printf '\n'
+export RUOLI_API_KEY
 ```
 
-```python Python
-import requests
-
-KEY = "sk-你的KEY"
-resp = requests.get(
-    "https://ruoli.dev/api/usage/token/",
-    headers={"Authorization": f"Bearer {KEY}"},
-    timeout=15,
-)
-data = resp.json()["data"]
-
-# 有 user_quota 就看账户余额，否则看令牌余额
-quota = data.get("user_quota", data)["total_available"]
-print(f"剩余 ¥{quota / 500000:.2f}")
-```
-
-```javascript JavaScript
-// Node.js 18 及以上
-const KEY = "sk-你的KEY";
-
-const resp = await fetch("https://ruoli.dev/api/usage/token/", {
-  headers: { Authorization: `Bearer ${KEY}` },
-});
-const { data } = await resp.json();
-
-// 有 user_quota 就看账户余额，否则看令牌余额
-const quota = (data.user_quota ?? data).total_available;
-console.log(`剩余 ¥${(quota / 500000).toFixed(2)}`);
+```powershell Windows PowerShell
+$secureKey = Read-Host 'ruoli API Key' -AsSecureString
+$env:RUOLI_API_KEY = [System.Net.NetworkCredential]::new('', $secureKey).Password
+Remove-Variable secureKey
 ```
 
 </CodeGroup>
 
-<Warning>
-地址最后的 `/` 不要漏掉，完整写成 `https://ruoli.dev/api/usage/token/`。
-</Warning>
+接着在同一个终端运行查询命令。用完关闭终端，不要转发完整返回值。
 
-## 看懂返回结果
+<CodeGroup>
 
-返回示例（数字是举例）：
+```bash macOS / Linux (curl)
+printf 'Authorization: Bearer %s\n' "$RUOLI_API_KEY" |
+  curl -sS --max-time 20 -H @- -w '\nHTTP %{http_code}\n' \
+    https://ruoli.dev/api/usage/token/
+```
+
+```powershell Windows PowerShell
+$headers = @{ Authorization = "Bearer $env:RUOLI_API_KEY" }
+$result = Invoke-RestMethod -Uri 'https://ruoli.dev/api/usage/token/' -Headers $headers -TimeoutSec 20
+$result | ConvertTo-Json -Depth 8
+```
+
+</CodeGroup>
+
+## 读懂返回结果
+
+下面是示例数据。按 ruoli 当前的人民币显示设置，**原始额度除以 500000 得到元**。这把密钥剩余 7,500,000 个额度单位，即 ¥15。它所属的账户剩余 42,000,000 个单位，即 ¥84。这两个金额不能相加。
 
 ```json
 {
@@ -69,7 +65,7 @@ console.log(`剩余 ¥${(quota / 500000).toFixed(2)}`);
   "message": "ok",
   "data": {
     "object": "token_usage",
-    "name": "我的令牌",
+    "name": "demo",
     "total_granted": 10000000,
     "total_used": 2500000,
     "total_available": 7500000,
@@ -85,90 +81,77 @@ console.log(`剩余 ¥${(quota / 500000).toFixed(2)}`);
 }
 ```
 
-| 字段 | 意思 |
-|------|------|
-| `total_available` | 这个令牌还能用的额度 |
-| `total_used` | 这个令牌已经用掉的额度 |
-| `total_granted` | 这个令牌的总额度（剩余 + 已用） |
-| `unlimited_quota` | `true` 表示令牌不设上限，用的是账户余额 |
-| `expires_at` | 过期时间（秒级时间戳），`0` 表示永不过期 |
-| `user_quota` | 整个账户的余额和已用额度。令牌开启「允许查询用户额度」后才会出现 |
+- `total_granted` 是密钥已用和剩余额度之和，用于查看有限额密钥的总额度。
+- `expires_at` 是以秒为单位的 Unix 时间戳，`0` 代表没有设置过期时间。
+- 没有 `user_quota` 表示本次结果没有提供账户余额。不能将其当成余额为零。
+- 即使查询成功，过期或用尽额度的密钥也可能无法调用模型。请单独检查密钥状态。
 
-所有额度数字**除以 500000** 就是人民币：
+## 在程序里查询
 
-```
-剩余金额（元） = total_available ÷ 500000
-例：7500000 ÷ 500000 = ¥15.00
-```
+示例从 `RUOLI_API_KEY` 读取密钥，分别报告账户和密钥的额度。Python 示例只用标准库。Node.js 18 及以上可保存为 `balance.mjs`，执行 `node balance.mjs`。
 
-## 无限额度令牌怎么看余额
+<CodeGroup>
 
-<Warning>
-**令牌是「无限额度」时，按令牌查出来的剩余是负数。**
+```python Python 3
+import json
+import os
+from urllib.request import Request, urlopen
 
-无限额度的令牌没有自己的上限，每次调用直接扣账户余额，所以 `total_available` 只是「0 减去已用」，看不出真实余额。
-</Warning>
+key = os.environ["RUOLI_API_KEY"]
+request = Request(
+    "https://ruoli.dev/api/usage/token/",
+    headers={"Authorization": "Bearer " + key},
+)
+with urlopen(request, timeout=20) as response:
+    result = json.load(response)
+if result.get("code") is not True or not isinstance(result.get("data"), dict):
+    raise RuntimeError("Balance query failed")
 
-想看账户的真实余额，给这个令牌开一下权限：
-
-<Steps>
-  <Step title="打开令牌设置">
-    登录 [ruoli.dev](https://ruoli.dev)，进入「令牌」页面，编辑要查询的令牌。
-  </Step>
-  <Step title="开启「允许查询用户额度」">
-    打开 **允许查询用户额度**，保存。
-  </Step>
-  <Step title="重新查询">
-    再运行一次上面的命令，看返回里的 `data.user_quota.total_available`，除以 500000 就是账户余额。
-  </Step>
-</Steps>
-
-<Info>
-这个开关只影响查询接口能不能看到账户余额，不会改变令牌的额度和调用权限。
-</Info>
-
-## 在第三方客户端里显示余额
-
-很多聊天客户端和余额查询小工具，用的是 OpenAI 的老式账单接口。在客户端里把 API 地址填成 `https://ruoli.dev`、Key 填你的令牌，一般就能直接显示余额。
-
-它们调用的是下面两个接口，你也可以自己查：
-
-```bash
-# 总额度（元）
-curl https://ruoli.dev/v1/dashboard/billing/subscription \
-  -H "Authorization: Bearer sk-你的KEY"
-
-# 已用（分）
-curl https://ruoli.dev/v1/dashboard/billing/usage \
-  -H "Authorization: Bearer sk-你的KEY"
+data = result["data"]
+if data.get("user_quota") is not None:
+    print("Account (CNY):", data["user_quota"]["total_available"] / 500000)
+else:
+    print("Account balance unavailable")
+if data["unlimited_quota"]:
+    print("Key has no spending cap")
+else:
+    print("Key remaining (CNY):", data["total_available"] / 500000)
 ```
 
-| 接口 · 字段 | 意思 |
-|------|------|
-| subscription · `hard_limit_usd` | 令牌总额度，单位已经是**元**（字段名里的 usd 是沿用 OpenAI 的叫法）。无限额度令牌固定显示 `100000000` |
-| usage · `total_usage` | 令牌已用金额，单位是**分** |
+```javascript Node.js (balance.mjs)
+const key = process.env.RUOLI_API_KEY
+if (!key) throw new Error("Set RUOLI_API_KEY first")
+const response = await fetch("https://ruoli.dev/api/usage/token/", {
+  headers: { Authorization: "Bearer " + key },
+  signal: AbortSignal.timeout(20000),
+})
+if (!response.ok) throw new Error("HTTP " + response.status)
+const { code, data } = await response.json()
+if (code !== true || !data) throw new Error("Balance query failed")
 
+if (data.user_quota) {
+  console.log("Account (CNY):", data.user_quota.total_available / 500000)
+} else {
+  console.log("Account balance unavailable")
+}
+if (data.unlimited_quota) {
+  console.log("Key has no spending cap")
+} else {
+  console.log("Key remaining (CNY):", data.total_available / 500000)
+}
 ```
-剩余（元） = hard_limit_usd − total_usage ÷ 100
-```
 
-<Info>
-这两个接口只按令牌统计。令牌是无限额度时，请改用上面的 `/api/usage/token/` 并开启「允许查询用户额度」。
-</Info>
+</CodeGroup>
 
-## 常见报错
+## 常见问题
 
 <AccordionGroup>
-  <Accordion title="返回 401 Invalid token">
-    Key 复制错了、已被删除、已禁用或已过期。回到控制台「令牌」页确认状态，重新复制完整的 `sk-` 开头字符串。
+  <Accordion title="为什么客户端显示一个很大的余额？">
+    一些客户端使用旧版账单接口 `/v1/dashboard/billing/subscription` 和 `/v1/dashboard/billing/usage`。当接口按密钥统计时，无限额度密钥的 `hard_limit_usd` 可能显示占位值 `100000000`，请改查上面的账户余额或查看钱包。
+
+    对按密钥统计的有限额密钥，在 ruoli 当前人民币显示设置下，`hard_limit_usd` 的单位是元，`total_usage` 的单位是分。剩余额度为 `hard_limit_usd - total_usage / 100`。不要对这两个字段再除以 500000。
   </Accordion>
-  <Accordion title="令牌设置了 IP 白名单">
-    查询也要从白名单里的 IP 发出，否则会被拒绝。
-  </Accordion>
-  <Accordion title="返回的是网页或 301 跳转">
-    检查地址：用 `https`，路径结尾带 `/`，完整写成 `https://ruoli.dev/api/usage/token/`。
-  </Accordion>
-  <Accordion title="能不能放进程序里定时查？">
-    可以，但查询接口有频率限制，几分钟查一次就够了。
+  <Accordion title="查询返回 401、403 或网页怎么办？">
+    401 先检查密钥是否复制完整、已删除或已禁用。403 检查 IP 白名单和账户状态。返回网页或跳转时，确认使用 HTTPS，路径为 `/api/usage/token/`，不带 `/v1`。其他情况见[常见问题](/platform/faq)。
   </Accordion>
 </AccordionGroup>

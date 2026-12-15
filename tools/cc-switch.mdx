@@ -1,77 +1,54 @@
 ---
 title: "CC Switch"
-description: "一键配置所有 AI 工具连接 ruoli"
+description: "从 ruoli 导入密钥，为 Codex 和 Claude Code 分别选择地址、模型和上游格式。"
+keywords: ["CC Switch", "直连", "本地路由", "接管", "模型映射", "Chat Completions"]
 ---
 
-CC Switch 是一个**辅助配置工具**——它本身不是大模型，而是帮你把 ruoli 一键配置进 Claude Code、Codex 等命令行工具，并在多个供应商之间快速切换。不想手动改配置文件的话，用它最省事。
+CC Switch 是管理本机 AI 工具配置的桌面应用。先从 [CC Switch 官网](https://ccswitch.io)或[发布页](https://github.com/farion1231/cc-switch/releases)下载安装，再打开要配置的客户端，确认它可以启动。
 
-[CC Switch](https://ccswitch.lovable.app) 提供图形化界面，打开即用，无需安装。
+## 从 ruoli 导入
 
-## 打开 CC Switch
+<Steps>
+  <Step title="选择密钥">
+    登录 [API 密钥](https://ruoli.dev/keys)，找到要用的密钥，打开该行的 **…** 菜单，选择 **CC Switch**。这是单独的菜单项，不需要点**复制连接信息**。
+  </Step>
+  <Step title="选择应用和主模型">
+    导入弹窗默认选中 **Claude**。如果你用 Codex，先把**应用**切到 **Codex**，再填写名称，**主模型**选 `gpt-6.3-astra`。如果你用 Claude Code，保留 **Claude** 并选择对应的 Claude 模型。
 
-访问 [ccswitch.lovable.app](https://ccswitch.lovable.app) 即可使用。
+    弹窗提供的模型列表可能比这把密钥的权限更广。请核对[密钥分组和模型限制](/platform/models-and-groups)，以及下表中的接口。
+  </Step>
+  <Step title="在本机确认导入">
+    点击**打开 CC Switch**，允许浏览器打开本机应用。确认目标应用、请求地址和模型无误，再保存并启用供应商。浏览器没有响应时，可以按下表手动添加。
+  </Step>
+</Steps>
 
-顶部标签栏可以切换不同的工具：
+<Warning>导入链接包含密钥。仅在自己的设备上从 ruoli 控制台打开，不要复制给客服或粘贴到聊天框。</Warning>
 
-<Frame>
-  <img src="/images/cc-switch/main.png" alt="CC Switch 主界面" />
-</Frame>
+## 手动添加或检查配置
 
-## 添加 ruoli
+在 CC Switch 里选中对应应用，点**添加供应商 → 自定义配置**。将 ruoli 密钥填入 **API Key** 栏，在**高级选项**中检查**上游格式**。以下写法适用于基础地址模式。
 
-1. 点击右上角 **+** 添加新配置
-2. 填写供应商信息：
+| 应用与目标接口 | 请求地址 | 上游格式 | 连接方式 |
+| --- | --- | --- | --- |
+| Codex + Responses | `https://ruoli.dev/v1` | Responses（原生） | 直连 |
+| Codex + Chat | `https://ruoli.dev/v1` | Chat Completions | 开启 Codex 路由 |
+| Claude Code + Messages | `https://ruoli.dev` | Anthropic Messages（原生） | 直连 |
 
-<Frame>
-  <img src="/images/cc-switch/config.png" alt="CC Switch 详细配置" />
-</Frame>
+- **Codex**。在**模型映射**中确认**实际请求模型**是从[模型广场](https://ruoli.dev/pricing)复制的 ID，例如 `gpt-6.3-astra`。菜单显示名可以自定。添加多个模型时，明确选好默认模型。
+- **Claude Code**。填好主模型。如果会用 `sonnet`、`opus` 或 `haiku`，逐一检查对应的模型映射。不要把分组名当成模型 ID。
 
-| 字段 | 填写内容 |
-|------|---------|
-| 供应商名称 | 自定义，如 `ruoli_claude` |
-| API Key | 你的 Key（在 [ruoli.dev](https://ruoli.dev) 控制台的令牌页面获取）|
-| 请求地址 | `https://ruoli.dev` |
+## 目标模型只支持 Chat 时
 
-3. 点击 **保存**
+Codex 发出 Responses 请求。需要 CC Switch 在本机把请求转成 Chat Completions，再把流式回复转回 Codex 能识别的格式。
 
-## 配置模型映射
+1. 编辑 **Codex** 供应商，把上游格式设为 **Chat Completions**，保存。
+2. 在 **Codex → 路由** 中点**开始路由**，选刚才的 ruoli 供应商并确认。有些版本把此功能称为**本地代理**或**接管**。
+3. 确认 Codex 的路由已生效，并保持 CC Switch 运行。除了启动本地服务，还要把 Codex 指向该供应商。
 
-向下滚动可以配置模型映射，将 Claude Code 的模型别名映射到你想用的模型：
+此时客户端配置可能显示 `127.0.0.1`，这是本地路由地址。ruoli 地址填在 CC Switch 的**供应商**里。要恢复直连，先选支持 Responses 的模型和原生格式，再让 Codex 回到直连。
 
-<Frame>
-  <img src="/images/cc-switch/models.png" alt="CC Switch 模型配置" />
-</Frame>
+## 确认切换成功
 
-| 字段 | 说明 |
-|------|------|
-| 主模型 | Claude Code 默认使用的模型 |
-| 推理模型 (Thinking) | 用于深度推理的模型 |
-| Haiku 默认模型 | `/model haiku` 时使用的模型 |
-| Sonnet 默认模型 | `/model sonnet` 时使用的模型 |
-| Opus 默认模型 | `/model opus` 时使用的模型 |
+完全退出并重开目标应用，选择刚设置的模型，新建对话发送 **请只回复 OK**。在[使用日志](https://ruoli.dev/usage-logs/common)核对密钥和模型。如果开了故障转移，也请核对实际处理请求的供应商。
 
-勾选 **写入通用配置** 可以将配置应用到所有工具。
-
-## 切换 Provider
-
-在主界面中，选中你要使用的配置即可切换。支持**自动故障转移** — 当一个 Provider 不可用时自动切换到下一个。
-
-## 从 ruoli 控制台导入
-
-在 [ruoli.dev](https://ruoli.dev) 的令牌页面，点击 **复制连接信息**，直接粘贴到 CC Switch 中即可完成配置。
-
-## 支持的工具
-
-| 工具 | 支持 |
-|------|------|
-| Claude Code | 支持 |
-| Codex | 支持 |
-
-<Tip>
-Cherry Studio 不通过 CC Switch 配置，请查看 [Cherry Studio 配置页面](/tools/cherry-studio) 手动配置。其他兼容工具见 [通用接入](/tools/general-access)。
-</Tip>
-
-<Info>
-**官方网站**：[ccswitch.lovable.app](https://ccswitch.lovable.app) ·
-**GitHub**：[github.com/farion1231/cc-switch](https://github.com/farion1231/cc-switch)
-</Info>
+更多设置见 [Codex](/tools/codex)、[Claude Code](/tools/claude-code) 和 [CC Switch 路由手册](https://github.com/farion1231/cc-switch/blob/main/docs/user-manual/zh/4-proxy/4.1-service.md)。使用 [Cherry Studio](/tools/cherry-studio) 时，直接在客户端中配置即可。

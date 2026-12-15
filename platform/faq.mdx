@@ -1,269 +1,145 @@
 ---
 title: "常见问题"
-description: "ruoli 使用中的常见问题"
+description: "排查重新连接、鉴权失败、模型不可用和流式中断，核对缓存、余额与生图功能。"
+keywords: ["重新连接", "401", "403", "404", "429", "503", "Codex", "gpt-6.3-astra", "生图", "缓存"]
 ---
 
+使用 ruoli 遇到问题时，先记下**出错时间、工具、模型 ID 和最终错误**。如果已经把密钥发进聊天框或截图，先[禁用泄露的密钥](https://ruoli.dev/keys)，再用新密钥排查。
+
+## Codex 一直显示「正在重新连接」
+
+重连次数只能说明客户端在重试。先等它显示最后一条错误消息，再按下面的顺序排查。
+
+<Steps>
+  <Step title="核对实际请求的模型和接口">
+    [Codex 教程](/tools/codex)使用 `gpt-6.3-astra`。检查密钥所属 GPT 分组有这个模型，CC Switch 的**实际请求模型**也与它一致。直连地址填 `https://ruoli.dev/v1`，上游格式选 **Responses（原生）**。
+
+    如果特意选了只支持 Chat 的上游，请检查 [CC Switch 的 Codex 路由](/tools/cc-switch)是否启用并正在运行。
+  </Step>
+  <Step title="新建对话，只发一句话">
+    保存配置后重启 Codex，新建对话发送 **请只回复 OK**。打开[使用日志](https://ruoli.dev/usage-logs/common)，核对时间、密钥名称和模型。没有记录时先查供应商、网络与鉴权。部分早期失败可能没有用量记录。
+  </Step>
+  <Step title="用同一把密钥和模型单独测试">
+    打开系统终端，按照[通用接入](/tools/general-access)运行匹配上游的测试。直连时看 Responses 能否收到文本和 `response.completed`。终端成功但客户端失败，优先核对两边的设置差异和本地路由。
+
+    把 curl 命令发给正在重连的 Codex，仍然要先连上模型才能让它执行命令。这样无法单独验证接口，还可能泄露密钥。
+  </Step>
+</Steps>
+
+## 按报错排查
+
+| 现象 | 先检查什么 |
+| --- | --- |
+| 400 / 参数错误 | 接口与请求体是否匹配。Responses 用 `input`，Chat 用 `messages`。先移除非必需参数 |
+| 401 / Invalid token | 当前供应商实际读取的密钥、变量名、有效期和启用状态 |
+| 403 / 无权限 | 模型限制、分组权限、IP 白名单和账户状态 |
+| 404 / 路径不存在 | 检查最终路径，避免重复版本号。Responses 的完整路径为 `/v1/responses` |
+| 模型不存在 / 没有可用渠道 | 模型完整 ID、分组、端点和[渠道状态](https://status.ruoli.dev/status/all)。这类错误也可能返回 503 |
+| 额度不足 | 同时核对[钱包余额](https://ruoli.dev/wallet)和[密钥额度](/platform/balance) |
+| 429 / 请求受限 | 查看错误正文。触发频率限制时降低并发，按提示等待再试。出现配额提示时先检查额度 |
+| 5xx / 超时 | 保存请求 ID，查看服务状态和日志，避免连续重复提交 |
+
 <AccordionGroup>
-  <Accordion title="如何在 Codex 中调用 gpt-image-2？">
-    你不需要把 Codex 的模型切换成 `gpt-image-2`。
+  <Accordion title="Codex 更新后出现 401，要改 requires_openai_auth 吗？">
+    先确认密钥本身可以在终端调用目标模型。使用 CC Switch 时，在当前供应商里更新密钥并重新启用。手动配置时，检查用户级 `config.toml` 中的 `model_provider`、`env_key` 和启动 Codex 的终端。
 
-    <Warning>
-      <strong>不要单独使用 <code>gpt-image-2</code> 作为 Codex 主模型。</strong>它是专门负责画图的模型，不能代替 Codex 正常使用的对话和编程模型。
-    </Warning>
+    本站手动示例读取 `RUOLI_API_KEY`，大小写必须一致。旧配置若写成 `ruoli_API_KEY`，请同步修改配置和变量。`requires_openai_auth` 控制 OpenAI 账号鉴权，不要把它当作修复所有 401 的开关。
+  </Accordion>
+  <Accordion title="Stream disconnected before completion 或返回 200 后断开">
+    HTTP 200 只说明响应已经开始。流式请求还要看最后一个事件。记录是否收到过文本、最后一条错误，以及断开时的时间和请求 ID。
 
-    Codex 的主模型继续使用 `gpt-5.6`，也可以使用其他支持对话和编程的模型。当你让 Codex 生成图片时，Codex 会在后台调用 `gpt-image-2`。
+    先用相同模型在新对话里发短消息。如果只有长对话失败，检查上下文限制、附件和工具。若短请求也断开，比较终端与客户端结果，检查本地路由、网络和[服务状态](https://status.ruoli.dev/status/all)。重试前先查日志，确认是否已经产生用量。
+  </Accordion>
+  <Accordion title="为什么能列出模型，却发不了消息？">
+    `GET /v1/models` 用于查询列表。生成回复还取决于协议、渠道、额度和请求参数。用同一把密钥、同一模型、同一接口发一次最小请求。另一个模型的 Chat 测试不能验证当前 Codex 配置。
+  </Accordion>
+  <Accordion title="怎样向客服提供排查信息？">
+    可以按下面的格式发送。仅提供密钥名称，删去请求头、完整密钥、导入链接、私有对话和文件内容。
 
-    ### 第一步：正常配置 Codex
+    ```text
+    出错时间和时区：
+    客户端名称与版本：
+    密钥名称和分组：
+    实际模型 ID 和接口路径：
+    直连或 CC Switch 路由：
+    状态码、脱敏后的错误消息和请求 ID：
+    终端测试结果及是否找到对应使用日志：
+    ```
+  </Accordion>
+</AccordionGroup>
 
-    先按照 [Codex 接入教程](/tools/codex) 配置 ruoli。下面这些内容保持正常即可：
+## 密钥、费用和缓存
 
-    | 配置 | 填写内容 |
-    | --- | --- |
-    | 主模型 | `gpt-5.6` 或其他对话/编程模型 |
-    | API 地址 | `https://ruoli.dev/v1` |
-    | API Key | 你在 ruoli 控制台创建的令牌 |
+<AccordionGroup>
+  <Accordion title="密钥发给了 AI 或出现在截图里怎么办？">
+    立即在 [API 密钥](https://ruoli.dev/keys)页禁用旧密钥，创建新密钥并更新相关客户端。检查泄露后的[使用日志](https://ruoli.dev/usage-logs/common)，发现异常用量时保留时间和请求 ID 联系支持。删除聊天记录或打码旧截图不能使旧密钥失效。
+  </Accordion>
+  <Accordion title="账户有余额，为什么还提示额度不足？">
+    检查密钥自己的剩余额度、有效期和启用状态。无限额度只取消这把密钥的消费上限。脚本查询时区分 `data.total_available` 和 `data.user_quota.total_available`，详见[余额查询](/platform/balance)。
+  </Accordion>
+  <Accordion title="缓存命中率低，要换成 Responses 吗？">
+    Codex 直连使用 Responses。其他客户端先按模型支持情况选协议。比较缓存时，固定模型、分组和工具设置，在同一段较长的对话中连续观察几轮[使用日志](https://ruoli.dev/usage-logs/common)。单发一句「你好」无法衡量长对话缓存。
 
-    ### 第二步：开启 Codex 生图能力
-
-    打开 CC Switch，依次进入 **Codex → 编辑供应商 → 配置 JSON**。
-
-    找到当前使用的 `[model_providers.你的供应商名称]`，在下面加入这两行：
+    提示开头变化、历史被压缩、切换模型或渠道都可能影响缓存。Claude Code 的归属设置属于可选对照项，详见 [Claude Code](/tools/claude-code)。
+  </Accordion>
+  <Accordion title="Codex 怎样请求 Fast 模式？">
+    先确认模型和分组支持该服务等级并核对[价格](https://ruoli.dev/pricing)。按 [Codex 配置说明](https://learn.chatgpt.com/docs/config-file/config-reference)，在用户级 `config.toml` 的第一个表头之前设置下方字段。已有同名项时直接修改。
 
     ```toml
-    requires_openai_auth = false
-    http_headers = { "x-openai-actor-authorization" = "local-image-extension" }
+    service_tier = "fast"
     ```
 
-    配置位置可以参考下图红框中的内容：
-
-    <Frame>
-      <img src="/images/codex/image-generation-config.png" alt="在 Codex 供应商配置中开启 gpt-image-2 生图能力" />
-    </Frame>
-
-    保存配置，然后重启 Codex。
-
-    ### 第三步：直接告诉 Codex 你想画什么
-
-    不需要输入 API 命令，也不需要手动切换模型。直接对 Codex 说：
-
-    ```text
-    帮我生成一张赛博朋克风格的上海夜景，画面比例 16:9。
-    ```
-
-    Codex 会理解你的要求，并自行调用 `gpt-image-2` 生成图片。
-
-    <Info>
-      令牌需要选择 `gpt-pro` 分组。如果提示“没有可用渠道”，请先检查令牌是否选对了分组。
-    </Info>
+    保存后重启并新建对话。Codex 将 `fast` 映射为请求值 `priority`。以实际返回的服务等级或使用日志为准，配置本身不能保证提速。需要恢复默认时移除该项并重启。
   </Accordion>
+</AccordionGroup>
 
-  <Accordion title="如何调用生图模型 API？">
-    如果你要在自己的程序、脚本或网站中生成图片，可以直接调用生图 API。这种方式不经过 Codex。
+## 图片生成
 
-    调用前准备好下面三项：
+<AccordionGroup>
+  <Accordion title="在 Codex 里画图要把主模型改成 gpt-image-2 吗？">
+    保留 `gpt-6.3-astra` 作为对话和编程主模型。Codex 内置生图还需要客户端提供生图工具，且所用模型、分组和上游支持该工具。可以在新对话中描述画面，例如「生成一张 16:9 的上海夜景」。
 
-    | 项目 | 填写内容 |
-    | --- | --- |
-    | API 地址 | `https://ruoli.dev/v1/images/generations` |
-    | API Key | 你在 ruoli 控制台创建的令牌 |
-    | 模型名称 | `gpt-image-2` |
+    如果客户端没有生图工具，手动添加鉴权请求头不能授予权限。可按下一项单独调用图片接口。图片请求可能单独计费。
+  </Accordion>
+  <Accordion title="怎样用程序生成图片并保存到本机？">
+    在[模型广场](https://ruoli.dev/pricing)选择支持 `/v1/images/generations`、PNG 和 `b64_json` 输出的图片模型，确认密钥权限和价格。先按[通用接入](/tools/general-access)设置 `RUOLI_API_KEY`，把示例中的 `REPLACE_WITH_IMAGE_MODEL_ID` 换成图片模型 ID。
 
-    ### 直接调用示例
+    保存为 `generate.py`，在同一终端用 Python 3 运行。成功后文件写入当前目录。若接口返回 URL 或异步任务 ID，请按该模型详情页说明处理，先查日志再决定是否重试。
 
-    把下面的 `sk-你的KEY` 换成自己的令牌，然后运行：
+    ```python
+    import base64
+    import json
+    import os
+    from pathlib import Path
+    from urllib.request import Request, urlopen
 
-    ```bash
-    curl https://ruoli.dev/v1/images/generations \
-      -H "Authorization: Bearer sk-你的KEY" \
-      -H "Content-Type: application/json" \
-      -d '{
-        "model": "gpt-image-2",
-        "prompt": "一只戴着宇航员头盔的橘猫，坐在月球上，电影感光影"
-      }'
+    target = Path("ruoli-image.png")
+    if target.exists():
+        raise FileExistsError("Choose another output file before generating")
+    payload = {
+        "model": "REPLACE_WITH_IMAGE_MODEL_ID",
+        "prompt": "An orange cat on the Moon, soft light",
+        "output_format": "png",
+    }
+    request = Request(
+        "https://ruoli.dev/v1/images/generations",
+        data=json.dumps(payload).encode(),
+        headers={
+            "Authorization": "Bearer " + os.environ["RUOLI_API_KEY"],
+            "Content-Type": "application/json",
+        },
+    )
+    with urlopen(request, timeout=300) as response:
+        result = json.load(response)
+    images = result.get("data") or []
+    if not images or not images[0].get("b64_json"):
+        raise RuntimeError("Check the response format and usage log before retrying")
+    image = base64.b64decode(images[0]["b64_json"], validate=True)
+    with target.open("xb") as file:
+        file.write(image)
+    print(target)
     ```
 
-    `prompt` 后面的文字就是你想生成的画面，可以直接替换成自己的描述。
-
-    ### 不会写代码？交给 Agent 配置
-
-    把下面这段话复制给 Codex 或其他编程 Agent。将 `sk-你的KEY` 替换成自己的令牌即可：
-
-    ```text
-    请帮我创建一个调用生图模型的 Skill，并测试它能否正常生成图片。
-
-    API 地址：https://ruoli.dev/v1/images/generations
-    API Key：sk-你的KEY
-    模型名称：gpt-image-2
-
-    请使用 OpenAI 兼容的 Images API，通过 Authorization: Bearer 传递密钥。
-    不要把 API Key 写进 Skill 文件或提交到 Git，请将它保存到 RUOLI_API_KEY 环境变量中。
-    Skill 需要让我输入画面描述，然后调用接口生成并保存图片。
-    完成后，请用通俗的步骤告诉我以后怎样使用这个 Skill。
-    ```
-
-    <Warning>不要把真实 API Key 发给陌生人，也不要上传到公开仓库。</Warning>
-  </Accordion>
-
-  <Accordion title="如何在 Codex 中开启 Fast 模式？">
-    Fast 模式可以理解成给 Codex 走“优先通道”。开启后，请求会使用 `priority` 服务等级。
-
-    <Steps>
-      <Step title="打开 Codex 配置 JSON">
-        打开 CC Switch，依次进入 **Codex → 编辑供应商 → 配置 JSON**。
-      </Step>
-
-      <Step title="加入 Fast 模式配置">
-        在配置顶部找到 `model`、`model_reasoning_effort` 等通用设置，在同一区域加入下面这一行：
-
-        ```toml
-        service_tier = "priority"
-        ```
-
-        配置位置可以参考下图红框：
-
-        <Frame>
-          <img src="/images/codex/fast-mode-config.png" alt="在 Codex 配置 JSON 中设置 service_tier 为 priority" />
-        </Frame>
-
-        <Warning>
-          `service_tier` 要放在顶部的通用配置区域，不要放进 `[model_providers]` 或某个供应商配置里面。
-        </Warning>
-      </Step>
-
-      <Step title="保存并重启 Codex">
-        点击 **保存**，然后完全退出并重新打开 Codex。重启后，Fast 模式就会生效。
-      </Step>
-    </Steps>
-
-    如果以后不想使用 Fast 模式，删除 `service_tier = "priority"` 这一行，再重启 Codex 即可。
-  </Accordion>
-
-  <Accordion title="Codex 更新后出现 401 Invalid token 解决办法">
-    更新 Codex CLI 或 App 到 149 版本后，如果请求一发送就出现下面的报错：
-
-    ```text
-    unexpected status 401 Unauthorized: Invalid token (request id: xxx),
-    url: https://ruoli.dev/v1/responses
-    ```
-
-    可以把它理解成：**钥匙本身没有坏，但新版 Codex 没有按照中转接口需要的方式把钥匙带上。**只需要在供应商配置中开启 OpenAI 鉴权即可。
-
-    <Steps>
-      <Step title="打开 Codex 配置 JSON">
-        打开 CC Switch，依次进入 **Codex → 编辑供应商 → 配置 JSON**。
-
-        如果你没有使用 CC Switch，也可以直接打开 `~/.codex/config.toml`。
-      </Step>
-
-      <Step title="找到当前使用的供应商">
-        先看文件顶部的 `model_provider` 填了什么：
-
-        ```toml
-        model_provider = "ruoli"
-        ```
-
-        然后找到名称相同的供应商配置块：
-
-        ```toml
-        [model_providers.ruoli]
-        ```
-
-        你的供应商名称不一定叫 `ruoli`，请以自己的配置为准。
-      </Step>
-
-      <Step title="开启 OpenAI 鉴权">
-        在这个供应商配置块中加入：
-
-        ```toml
-        requires_openai_auth = true
-        ```
-
-        放好以后大致如下：
-
-        ```toml
-        [model_providers.ruoli]
-        name = "ruoli"
-        base_url = "https://ruoli.dev/v1"
-        wire_api = "responses"
-        requires_openai_auth = true
-        ```
-
-        <Warning>
-          如果配置中已经有 `requires_openai_auth = false`，不要再添加一行。直接把 `false` 改成 `true`，否则重复配置会导致 Codex 无法读取文件。
-        </Warning>
-      </Step>
-
-      <Step title="保存并重启 Codex">
-        保存配置，完全退出 Codex CLI 或 App，然后重新打开。再次发送消息，`401 Invalid token` 通常就会消失。
-      </Step>
-    </Steps>
-
-    <Info>
-      这条方法针对的是**更新到 149 版本后才出现**的 `401 Unauthorized: Invalid token`。如果修改后仍然报错，再检查 API Key 是否填错、是否失效，以及令牌前后有没有多余空格。
-    </Info>
-  </Accordion>
-
-  <Accordion title="出现 Stream disconnected before completion 怎么办？">
-    这句报错的意思是：Codex 还没回答完，连接就提前断开了。它不一定是中转服务的问题，可以按下面四步依次排查。
-
-    <Steps>
-      <Step title="检查自己的网络">
-        网络不稳定是最常见的原因。连接就像通话，网络中途抖了一下，Codex 的回答也会跟着中断。
-
-        你可以尝试：
-
-        - 关闭再重新打开代理工具（梯子）
-        - 切换代理节点
-        - 在 Wi-Fi 和手机热点之间切换
-        - 网络恢复后，重新发送刚才的问题
-
-        如果重试后可以正常回答，通常就是本地网络临时波动。
-      </Step>
-
-      <Step title="检查对话是不是太长了">
-        聊得越久，Codex 需要携带的上下文越多。当内容超过模型的上下文上限时，请求可能无法正常完成。
-
-        最简单的处理方法是：**新建一个对话，再重新提问。**
-
-        如果新对话可以正常回答，原来的对话大概率已经太长。需要保留之前的信息时，可以先让 Codex 总结重点，再把总结复制到新对话。
-      </Step>
-
-      <Step title="检查问题是否触发安全拒答">
-        如果问题涉及违法操作、恶意攻击、危险行为或其他高风险内容，OpenAI 可能拒绝继续回答，连接也可能提前结束。
-
-        请检查自己的问题是否容易被理解成危险用途，并换成合法、安全、说明真实目的的问法。不要尝试绕过模型的安全限制。
-      </Step>
-
-      <Step title="检查中转服务是否异常">
-        如果网络正常、换了新对话、问题也没有风险，但仍然连续报错，可能是中转渠道临时异常。
-
-        这时先查看群消息，确认是否有故障通知或维护公告。如果群里已经有人反馈同样的问题，等待服务恢复后再试即可。
-      </Step>
-    </Steps>
-
-    <Info>建议按顺序排查。不要一看到报错就认定是中转炸了，前三种情况也很常见。</Info>
-  </Accordion>
-
-  <Accordion title="Claude Code 缓存命中率低、费用偏高？">
-    八成是 Claude Code 默认开启的归属 header 在作祟 —— 每次请求携带动态会话 ID，会直接击穿上游 prompt cache。
-
-    在 CC Switch「编辑供应商 → 配置 JSON」的 `env` 里加一行：
-
-    ```json
-    "CLAUDE_CODE_ATTRIBUTION_HEADER": "0"
-    ```
-
-    不论用 Claude 官方还是第三方模型都建议关闭。详见 [关闭归属 Header](/tools/claude-code#关闭归属-header)。
-  </Accordion>
-
-  <Accordion title="怎么用 API Key 查询余额？">
-    不用登录控制台，运行这一条命令就行（把 `sk-你的KEY` 换成你的 Key）：
-
-    ```bash
-    curl https://ruoli.dev/api/usage/token/ \
-      -H "Authorization: Bearer sk-你的KEY"
-    ```
-
-    返回里的 `total_available` 除以 500000 就是剩余金额（元）。无限额度令牌要先开启「允许查询用户额度」才能看到账户余额，详见 [余额查询](/platform/balance)。
+    如果请 AI 编写脚本，只需告诉它「从环境变量 RUOLI_API_KEY 读取密钥，不打印或保存密钥」。不要粘贴密钥值。
   </Accordion>
 </AccordionGroup>

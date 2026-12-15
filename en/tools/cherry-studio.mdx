@@ -1,29 +1,27 @@
 ---
 title: "Cherry Studio"
-description: "Configure ruoli in Cherry Studio"
+description: "Connect to ruoli using the built-in New API provider, select a protocol, and test a chat model."
+keywords: ["Cherry Studio", "New API", "model providers", "API host", "OpenAI compatible"]
 ---
 
-[Cherry Studio](https://cherry-ai.com) is an open-source cross-platform desktop AI chat client that supports Windows, macOS, and Linux.
+In [Cherry Studio](https://github.com/CherryHQ/cherry-studio/releases), choose **New API** to connect to ruoli. This provider adds the version path for each protocol, so enter only `https://ruoli.dev`.
 
-## Installation
+## Use the built-in New API provider
 
-Go to [cherry-ai.com](https://cherry-ai.com) to download the installer for your platform.
+1. Open **Settings → Model Providers → New API**.
+2. Paste your [ruoli key](https://ruoli.dev/keys) into **API Key**. Set the API host to `https://ruoli.dev`. Omit `/v1`, `/chat/completions`, and `#`.
+3. Fetch models or add the exact ID from [Model Square](https://ruoli.dev/pricing) manually. Check the model’s supported protocol, such as OpenAI Chat, OpenAI Responses, or Anthropic Messages.
+4. Run **Check** with your chosen model and enable the provider. Start a new topic in the chat window and select that model under **New API**.
+5. Send **Reply with OK** and confirm the entry in [Usage Logs](https://ruoli.dev/usage-logs/common). Checks and messages can both incur charges.
 
-Or download from [GitHub Releases](https://github.com/kangfenmao/cherry-studio/releases).
+## If New API is missing
 
-## Configure ruoli
+Update the client or add a custom OpenAI-compatible provider. Check whether it uses Chat Completions or Responses and choose a model that supports that protocol.
 
-1. Open Cherry Studio and click **Settings** (⚙️) in the bottom left
-2. Go to the **Model Providers** page
-3. Click to add a custom provider and fill in:
+If the client adds `/v1`, use `https://ruoli.dev`. If it expects an OpenAI base URL including the version, use `https://ruoli.dev/v1`. Check that the resulting path contains `/v1` exactly once. See [General access](/en/tools/general-access).
 
-| Field | Value |
-|-------|-------|
-| Provider Name | `ruoli` |
-| API Key | `sk-YOUR-KEY` |
-| API URL | `https://ruoli.dev/v1` |
+## If the check passes but chat fails
 
-4. Add the model names you need, such as `claude-sonnet-4-20250514`, `gpt-4o`
-5. After saving, select the model from the dropdown in the chat interface
+Confirm the provider and model in the chat window match the ones you tested. If you previously set separate hosts for different protocols, clear any stale overrides and try again. Avoid sharing keys or complete configuration files.
 
-<Info>**Official Website**: [cherry-ai.com](https://cherry-ai.com)</Info>
+See [Cherry Studio’s New API guide](https://github.com/CherryHQ/cherry-studio-docs/blob/main/pre-basic/providers/newapi.md).

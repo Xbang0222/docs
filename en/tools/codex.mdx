@@ -1,56 +1,87 @@
 ---
 title: "Codex"
-description: "Configure ruoli in OpenAI Codex CLI"
+description: "Use GPT-6.3 Astra through ruoli in the Codex desktop app or CLI and verify a reply."
+keywords: ["Codex", "gpt-6.3-astra", "Responses", "Chat Completions", "CC Switch", "config.toml", "reconnecting"]
 ---
 
-[Codex](https://github.com/openai/codex) is an AI coding agent by OpenAI that runs in the terminal.
+This guide uses **GPT-6.3 Astra** (`gpt-6.3-astra`) over **Responses**. For the Codex desktop app, start with [CC Switch](/en/tools/cc-switch). For Codex CLI, you can also configure a provider manually. Choose one method so that switching providers won’t overwrite your edits.
 
-## Installation
+## Choose a model and protocol
+
+Find `gpt-6.3-astra` in [Model Square](https://ruoli.dev/pricing), check the Responses endpoint, and select a GPT group that includes it. Verify the model limits on your [API key](https://ruoli.dev/keys). For another GPT model, use its exact ID for the default, the actual request model, and the terminal test.
+
+| CC Switch field | Value |
+| --- | --- |
+| App | **Codex** |
+| Request URL | `https://ruoli.dev/v1` |
+| Upstream format | **Responses (native)** |
+| Default model / actual request model | `gpt-6.3-astra` |
+| API key | The ruoli key without the `Bearer` prefix |
+
+<Info>Codex appends `/responses` to the base URL. If the model only accepts Chat Completions, use [local routing in CC Switch](/en/tools/cc-switch). Keep `responses` on the Codex side. Changing a URL alone won’t convert the request body or streaming events.</Info>
+
+## Option 1. Use CC Switch
+
+1. Install [CC Switch](https://ccswitch.io) and your Codex client.
+2. On the ruoli **API Keys** page, choose **CC Switch** from the key’s menu. Select **Codex**, choose `gpt-6.3-astra` as the primary model, and click **Open CC Switch**.
+3. Check the URL, format, and actual model ID against the table. Save and activate the provider. If the import list is empty or the model is missing, check your group, then add the provider and enter the model ID manually in CC Switch.
+4. Quit and reopen Codex. Check the selected model in a new chat. An existing chat may keep its previous model.
+
+## Option 2. Configure the CLI manually
+
+Follow the [Codex CLI installation guide](https://learn.chatgpt.com/docs/cli) for your operating system. If you use Node.js and npm, run these commands.
 
 ```bash
 npm install -g @openai/codex
+codex --version
 ```
 
-## Configure with CC Switch (Recommended)
+### 1. Edit your user configuration
 
-Open [CC Switch](https://ccswitch.lovable.app) and add a ruoli configuration:
+Open `~/.codex/config.toml` on macOS or Linux, or `%USERPROFILE%\.codex\config.toml` on Windows. If you set `CODEX_HOME`, use `config.toml` in that directory.
 
-| Field | Value |
-|-------|-------|
-| API URL | `https://ruoli.dev/v1` |
-| API Key | Your Key |
-
-Select Codex and click Apply.
-
-## Manual Configuration
-
-Edit `~/.codex/config.toml`:
+Put the first two settings before the first table header and the provider section at the end of the file. Update existing entries in place and keep unrelated settings.
 
 ```toml
-model = "claude-sonnet-4-20250514"
+model = "gpt-6.3-astra"
 model_provider = "ruoli"
 
 [model_providers.ruoli]
 name = "ruoli"
 base_url = "https://ruoli.dev/v1"
-env_key = "ruoli_API_KEY"
 wire_api = "responses"
+env_key = "RUOLI_API_KEY"
 ```
 
-Set the environment variable:
+<Warning>Use the file in your user directory. A project’s `.codex/config.toml` cannot override provider or authentication settings. Set `env_key` to the variable name. Enter the secret at the prompt in the next step.</Warning>
 
-```bash
-export ruoli_API_KEY=sk-YOUR-KEY
+### 2. Enter the key in the terminal that will start Codex
+
+Run the commands for your shell. At the `ruoli API Key` prompt, paste the key and press Enter. The terminal hides your input.
+
+<CodeGroup>
+
+```bash macOS / Linux (Bash, Zsh)
+printf 'ruoli API Key: '; IFS= read -rs RUOLI_API_KEY; printf '\n'
+export RUOLI_API_KEY
 ```
 
-## Switch Models
-
-Change the `model` field in `config.toml`, or specify it at launch:
-
-```bash
-codex --model gpt-4o
+```powershell Windows PowerShell
+$secureKey = Read-Host 'ruoli API Key' -AsSecureString
+$env:RUOLI_API_KEY = [System.Net.NetworkCredential]::new('', $secureKey).Password
+Remove-Variable secureKey
 ```
 
-You can also switch models in CC Switch.
+</CodeGroup>
 
-<Info>**Official Documentation**: [developers.openai.com/codex](https://developers.openai.com/codex)</Info>
+In the **same terminal**, open your project directory and run `codex`. Set the variable again after closing the terminal. An app launched from a desktop icon may not inherit shell variables.
+
+## Verify and troubleshoot
+
+Start a new chat, select `gpt-6.3-astra`, and send **Reply with OK**. Match the time, key name, and model in [Usage Logs](https://ruoli.dev/usage-logs/common).
+
+- **Reconnecting**. Wait for the final error and record the status code and request ID. Test a streamed Responses request with the same key and model in [General access](/en/tools/general-access).
+- **401 or missing environment variable**. Check the spelling of `RUOLI_API_KEY`, the shell you launched from, and the active provider. If you use CC Switch, update the key there. Avoid enabling OpenAI account authentication as a general fix for a 401.
+- **Chat works but a feature fails**. Check whether the model and route support the tool, streaming, or image feature. See the [FAQ](/en/platform/faq).
+
+See the [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference) and [custom model providers](https://developers.openai.com/codex/config-advanced/).

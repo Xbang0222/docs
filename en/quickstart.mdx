@@ -1,81 +1,67 @@
 ---
-title: "Quick Start"
-description: "From sign-up to your first successful call in 6 steps"
+title: "Quick start"
+description: "Choose a model, create a key, and verify a request in your own app."
+keywords: ["API key", "token", "group", "test", "Codex"]
 ---
 
-First time with ruoli? Follow this single path and you'll be up and running. None of the steps are hard — the key is picking the right group in Step 3, which is where new users most often get stuck.
+Start with the protocol your app uses. You can verify a ruoli connection in Codex or a chat app without running a terminal command.
 
 <Steps>
-  <Step title="Create an account">
-    Go to [ruoli.dev](https://ruoli.dev) to sign up and log in. Sign up with QQ Mail or Gmail.
+  <Step title="Sign in to ruoli">
+    Open the [ruoli console](https://ruoli.dev) and sign up or sign in.
   </Step>
 
-  <Step title="Add funds">
-    Open the **Wallet** page in the console and top up; you can also redeem a gift code.
+  <Step title="Choose a model and a group">
+    Search [Model Square](https://ruoli.dev/pricing) and open **Details**. Check **Endpoints** and **Pricing by Group**. Use the copy button next to the model name to save its exact ID.
 
-    You're billed by actual token usage, so a small top-up is enough to try it out. See [Billing & Top-Up](/en/platform/billing).
+    | App | Look for a model that supports |
+    | --- | --- |
+    | Codex connected directly | A GPT model such as `gpt-6.3-astra` with Responses |
+    | Claude Code connected directly | Anthropic Messages |
+    | Cherry Studio | The protocol selected for this model in the app |
+
+    For Codex, look up `gpt-6.3-astra` and choose a GPT group that includes it. A model may appear in several groups. Note the group you want to use when creating your key. See [Models and groups](/en/platform/models-and-groups).
   </Step>
 
-  <Step title="Check the marketplace and decide on a group (important)">
-    Open the [model marketplace](https://ruoli.dev/pricing) and confirm: which group your model is in, and its price.
-
-    The group determines which models you can call. A token created with the wrong group will fail with "no available channel" on first call — so look before you create.
-
-    If you don't want to dig in, pick from this:
-
-    | You want | Group |
-    |----------|-------|
-    | Cheapest (can tolerate occasional instability) | `gpt-plus` |
-    | Codex/GPT coding, stable | `gpt-pro` |
-    | Claude on a budget | `claude-kiro` |
-    | Gemini | `gemini-ant` |
-    | Official Claude quality | `claude-officially` |
-
-    Full details in [Models & Groups](/en/platform/models-and-groups).
+  <Step title="Check your balance">
+    Open [Wallet](https://ruoli.dev/wallet). If you need funds, follow the payment instructions or redeem a code. Test calls can incur charges. See [Billing and top-ups](/en/platform/billing).
   </Step>
 
-  <Step title="Create an API Key (token)">
-    1. In the console, open the **Tokens** page and click **Add Token**
-    2. Enter a token name
-    3. **Select the group** (the one you decided on above)
-    4. Pick available models as needed, or leave empty for all
-    5. Click **Create** and copy the API Key
+  <Step title="Create an API key">
+    Open [API Keys](https://ruoli.dev/keys) and select **Create API Key**.
 
-    <Warning>The API Key is shown only once — save it immediately. If lost, create a new one.</Warning>
+    1. Give the key a recognizable name, such as `My Codex`.
+    2. Select the **Group** from step 2. Set a quota and an expiration date.
+    3. If you use **Advanced Settings → Model Limits**, include the exact model ID. Leaving it empty allows all models available to your group.
+    4. Save the key and choose **Copy Key** from its menu. To import directly into CC Switch, choose **CC Switch** instead.
+
+    <Warning>Treat the key like a password. Enter it only in a trusted app’s key field or a hidden terminal prompt. Keep it out of chats, support messages, and screenshots. Disable and replace any exposed key immediately.</Warning>
   </Step>
 
-  <Step title="Configure your tool">
-    Pick the tool you use and follow its page. Not sure? For coding, see Claude Code; for desktop chat, see Cherry Studio; for anything else, see [General Access](/en/tools/general-access).
+  <Step title="Set up your app">
+    Follow the guide for your app. If you use [CC Switch](/en/tools/cc-switch), select the target app before importing and activating ruoli.
 
-    <CardGroup cols={2}>
-      <Card title="Claude Code" icon="terminal" href="/en/tools/claude-code">
-        Anthropic's AI coding agent
-      </Card>
+    <Columns cols={2}>
       <Card title="Codex" icon="terminal" href="/en/tools/codex">
-        OpenAI's AI coding agent
+        Use GPT-6.3 Astra with Responses
+      </Card>
+      <Card title="Claude Code" icon="terminal" href="/en/tools/claude-code">
+        Configure Messages and model selection
       </Card>
       <Card title="Cherry Studio" icon="comments" href="/en/tools/cherry-studio">
-        Cross-platform desktop AI chat client
+        Add a provider and select a chat model
       </Card>
-      <Card title="General Access" icon="plug" href="/en/tools/general-access">
-        Any tool with a custom API URL
+      <Card title="General access" icon="plug" href="/en/tools/general-access">
+        Other apps, scripts, and terminal tests
       </Card>
-    </CardGroup>
+    </Columns>
   </Step>
 
-  <Step title="Verify it works">
-    After configuring, run this to confirm you get a valid response (replace `sk-YOUR-KEY` with your Key):
+  <Step title="Send a message and check the log">
+    In your app, select ruoli and the model from step 2. Start a new chat and send only **Reply with OK**.
 
-    ```bash
-    curl https://ruoli.dev/v1/chat/completions \
-      -H "Authorization: Bearer sk-YOUR-KEY" \
-      -H "Content-Type: application/json" \
-      -d '{
-        "model": "claude-sonnet-4-20250514",
-        "messages": [{"role": "user", "content": "hi"}]
-      }'
-    ```
+    Open [Usage Logs](https://ruoli.dev/usage-logs/common) after you receive the reply. Match the time, key name, and model to confirm that this request went through ruoli.
 
-    If the returned JSON contains reply text, you're connected. If you hit an error, check the [FAQ](/en/platform/faq).
+    If the app keeps reconnecting, start with the [FAQ](/en/platform/faq). For a separate API test, follow [General access](/en/tools/general-access) in a system terminal using the same model and protocol.
   </Step>
 </Steps>

@@ -1,120 +1,99 @@
 ---
 title: "Claude Code"
-description: "在 Claude Code 中配置 ruoli"
+description: "通过 Anthropic Messages 接入 ruoli，检查模型别名、缓存与自动压缩设置。"
+keywords: ["Claude Code", "Anthropic", "ANTHROPIC_BASE_URL", "模型映射", "缓存", "自动压缩"]
 ---
 
-[Claude Code](https://code.claude.com/docs) 是 Anthropic 出品的 AI 编码代理，在终端中读取代码、编辑文件、运行命令。
+Claude Code 使用 Anthropic Messages 接口。先在[模型广场](https://ruoli.dev/pricing)选支持该接口的 Claude 模型，复制完整 ID，并确认[密钥分组](/platform/models-and-groups)允许使用它。
 
-## 安装
+按 [Claude Code 官方安装说明](https://code.claude.com/docs/en/setup)选择操作系统。安装后新开一个终端，运行 `claude --version`。下面两种接入方式选一种。
 
-```bash
-curl -fsSL https://claude.ai/install.sh | bash
-```
+## 用 CC Switch 配置
 
-## 使用 CC Switch 配置（推荐）
+按 [CC Switch 导入步骤](/tools/cc-switch)选择 **Claude**。手动添加时，检查以下字段。
 
-打开 [CC Switch](https://ccswitch.lovable.app)，选择顶部 **Claude** 标签，点击 **+** 添加配置：
-
-<Frame>
-  <img src="/images/cc-switch/config.png" alt="CC Switch 配置" />
-</Frame>
-
-| 字段 | 填写内容 |
-|------|---------|
-| 供应商名称 | 自定义，如 `ruoli_claude` |
-| API Key | 你的 Key |
+| 字段 | 取值 |
+| --- | --- |
 | 请求地址 | `https://ruoli.dev` |
+| 上游格式 | Anthropic Messages（原生） |
+| API Key | 完整的 ruoli 密钥 |
+| 主模型 | 模型广场中的 Claude 模型 ID |
 
-<Warning>Claude Code 的请求地址是 `https://ruoli.dev`，**不带** `/v1`。</Warning>
+Claude Code 会补上 `/v1/messages`，请求地址不要加 `/v1`。保存并启用供应商，重启 Claude Code。
 
-## 切换模型
+## 在终端临时配置
 
-除了 Claude 原生模型，ruoli 还接入了 `gpt-5.5`、GLM、Kimi、DeepSeek 等第三方模型。在 CC Switch 打开「编辑供应商 → 模型映射」，把 Claude 的别名指向你想用的模型，保存即可生效，无需改 JSON。
+打开一个新终端。先把 `REPLACE_WITH_MODEL_ID` 替换为完整模型 ID，再运行对应命令。出现提示后输入 ruoli 密钥，不用加 `Bearer`。
 
-<Frame>
-  <img src="/images/cc-switch/models.png" alt="CC Switch 模型映射" />
-</Frame>
+这些命令仅清除当前终端中的旧 `ANTHROPIC_API_KEY`，避免同时发送另一把密钥。如果之前在 Claude 设置文件中写过其他服务的凭据，也请先检查冲突。
 
-| 字段 | 作用 |
-|------|------|
-| 主模型 | Claude Code 默认调用的模型 |
-| 推理模型 (Thinking) | 开启深度思考 / Reasoning 时使用的模型 |
-| Haiku 默认模型 | `haiku` 别名对应的目标模型 |
-| Sonnet 默认模型 | `sonnet` 别名对应的目标模型 |
-| Opus 默认模型 | `opus` 别名对应的目标模型 |
+<CodeGroup>
 
-<Info>如果供应商原生就是 Claude 模型，这几项可留空 —— 仅在需要把别名指向其他模型时填写。</Info>
-
-## 关闭归属 Header
-
-<Warning>
-Claude Code 默认在每次请求里注入动态的归属 header（包含会话 ID 等），会**彻底击穿上游 prompt cache** —— 缓存命中率暴跌、费用上涨、响应变慢。
-
-不论用 Claude 官方模型还是 GLM / Kimi / DeepSeek 等第三方模型，**都必须关闭**。
-</Warning>
-
-在 CC Switch「编辑供应商 → 配置 JSON」的 `env` 里加一行：
-
-```json
-"CLAUDE_CODE_ATTRIBUTION_HEADER": "0"
+```bash macOS / Linux (Bash, Zsh)
+unset ANTHROPIC_API_KEY
+export ANTHROPIC_BASE_URL='https://ruoli.dev'
+export ANTHROPIC_MODEL='REPLACE_WITH_MODEL_ID'
+printf 'ruoli API Key: '; IFS= read -rs ANTHROPIC_AUTH_TOKEN; printf '\n'
+export ANTHROPIC_AUTH_TOKEN
 ```
 
-<Frame>
-  <img src="/images/cc-switch/json-config.png" alt="在 CC Switch JSON 中添加 CLAUDE_CODE_ATTRIBUTION_HEADER" />
-</Frame>
-
-手动配置 `~/.claude/settings.json` 时同理，见下方示例。
-
-## 手动配置
-
-编辑 `~/.claude/settings.json`：
-
-```json
-{
-  "env": {
-    "ANTHROPIC_BASE_URL": "https://ruoli.dev",
-    "ANTHROPIC_AUTH_TOKEN": "sk-你的KEY",
-    "CLAUDE_CODE_ATTRIBUTION_HEADER": "0"
-  }
-}
+```powershell Windows PowerShell
+Remove-Item Env:ANTHROPIC_API_KEY -ErrorAction SilentlyContinue
+$env:ANTHROPIC_BASE_URL = 'https://ruoli.dev'
+$env:ANTHROPIC_MODEL = 'REPLACE_WITH_MODEL_ID'
+$secureKey = Read-Host 'ruoli API Key' -AsSecureString
+$env:ANTHROPIC_AUTH_TOKEN = [System.Net.NetworkCredential]::new('', $secureKey).Password
+Remove-Variable secureKey
 ```
 
-或通过环境变量：
+</CodeGroup>
 
-```bash
-export ANTHROPIC_BASE_URL=https://ruoli.dev
-export ANTHROPIC_AUTH_TOKEN=sk-你的KEY
-export CLAUDE_CODE_ATTRIBUTION_HEADER=0
-```
+在同一个终端进入项目目录，运行 `claude`。关闭终端后临时设置失效。需要长期使用时，可用 CC Switch 管理密钥。不要把密钥提交进项目的 `.claude/settings.json`。
 
-## 配置上下文压缩
+## 检查实际使用的模型
 
-Claude Code 默认在上下文窗口使用约 83% 时自动压缩。如果你使用 1M 上下文窗口，可以通过 `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` 调整压缩触发时机。
+1. 运行 `/status` 检查连接信息，用 `/model` 核对本次会话选择的模型。
+2. 在新对话发送 **请只回复 OK**，核对 ruoli [使用日志](https://ruoli.dev/usage-logs/common)里的密钥和模型。
+3. 如果主对话正常、某些任务报模型不可用，查看失败时的模型 ID。按需在 CC Switch 的**模型映射**里调整对应别名。
 
-例如，希望在 180k tokens 时触发压缩（180k / 1000k = 18%）：
+| 别名 | 手动设置时对应的环境变量 |
+| --- | --- |
+| `sonnet` | `ANTHROPIC_DEFAULT_SONNET_MODEL` |
+| `opus` | `ANTHROPIC_DEFAULT_OPUS_MODEL` |
+| `haiku` | `ANTHROPIC_DEFAULT_HAIKU_MODEL` |
 
-在 `~/.claude/settings.json` 的 `env` 中添加：
+只改地址不会替换模型。别名可能随客户端版本变化，手动选过的会话模型也可能覆盖 `ANTHROPIC_MODEL`。参考[模型配置](https://code.claude.com/docs/en/model-config)。
 
-```json
-{
-  "env": {
-    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "18"
-  }
-}
-```
+## 缓存和自动压缩
 
-或临时设置环境变量：
+正常接入无需修改下面的选项。要调整时，在用户级 `~/.claude/settings.json` 的现有 `env` 对象里合并所需字段，保留其他配置。
 
-```bash
-export CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=18
-```
+<AccordionGroup>
+  <Accordion title="要不要关闭归属信息？">
+    `CLAUDE_CODE_ATTRIBUTION_HEADER` 设为 `"0"` 会省略系统提示开头的归属信息。Anthropic 说明直连其 API 时，这个开关不影响缓存。经中转时先检查模型、渠道和开头内容是否一致，再比较多轮日志中的缓存读取量。
 
-| 值 | 1M 窗口下触发时机 | 适合场景 |
-|----|-----------------|---------|
-| `18` | ~180k tokens | 频繁保持干净上下文 |
-| `50` | ~500k tokens | 平衡性能和上下文保留 |
-| `83` | ~830k tokens（默认） | 最大化上下文利用 |
+    如需单独对照测试，可临时使用以下设置。它不保证提高命中率。
 
-<Warning>只能将阈值设置为低于 83% 的值。设置高于 83% 的值会被静默忽略。</Warning>
+    ```json
+    {
+      "env": {
+        "CLAUDE_CODE_ATTRIBUTION_HEADER": "0"
+      }
+    }
+    ```
+  </Accordion>
 
-<Info>**官方文档**：[code.claude.com/docs](https://code.claude.com/docs)</Info>
+  <Accordion title="想让长对话更早压缩怎么办？">
+    `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` 接受 1 到 100 的百分比，按自动压缩窗口计算。只对支持提前压缩的会话生效，上限受默认阈值约束。下面的例子设为 50%，实际触发点随模型和会话变化。
+
+    ```json
+    {
+      "env": {
+        "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50"
+      }
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+改完重启 Claude Code。详见官方[环境变量说明](https://code.claude.com/docs/en/env-vars)和[网关说明](https://code.claude.com/docs/en/llm-gateway)。

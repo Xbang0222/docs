@@ -1,59 +1,87 @@
 ---
 title: "Codex"
-description: "在 OpenAI Codex CLI 中配置 ruoli"
+description: "通过 ruoli 使用 GPT-6.3 Astra，配置 Codex 桌面应用或 CLI 并验证回复。"
+keywords: ["Codex", "gpt-6.3-astra", "Responses", "Chat Completions", "CC Switch", "config.toml", "重新连接"]
 ---
 
-[Codex](https://github.com/openai/codex) 是 OpenAI 出品的 AI 编码代理，在终端中运行。
+本页用 **GPT-6.3 Astra**（`gpt-6.3-astra`）和 **Responses** 演示。使用 Codex 桌面应用，建议从 [CC Switch](/tools/cc-switch) 导入。使用 Codex CLI，也可以手动配置。**两种方法选一种**，避免切换供应商时覆盖手动设置。
 
-## 安装
+## 先选接口和模型
+
+在[模型广场](https://ruoli.dev/pricing)搜索 `gpt-6.3-astra`，查看支持 Responses 的 GPT 分组，确认[密钥](https://ruoli.dev/keys)使用其中一组，且**模型限制**允许使用它。如果你用的是其他 GPT 模型，请把下面的默认模型、实际请求模型和测试命令一起换成该模型的完整 ID。
+
+| CC Switch 中的字段 | 填写内容 |
+| --- | --- |
+| 应用 | **Codex** |
+| 请求地址 | `https://ruoli.dev/v1` |
+| 上游格式 | **Responses（原生）** |
+| 默认模型 / 实际请求模型 | `gpt-6.3-astra` |
+| API Key | ruoli 密钥原文，无需加 `Bearer` 前缀 |
+
+<Info>Codex 直连时会自行请求 `/v1/responses`。如果目标模型只支持 Chat Completions，请按 [CC Switch 本地路由说明](/tools/cc-switch)转换协议，保留 Codex 端的 `responses` 设置。直接替换 URL 中的单词无法转换请求体和流式回复。</Info>
+
+## 方法一：用 CC Switch
+
+1. 安装 [CC Switch](https://ccswitch.io) 和你要使用的 Codex 客户端。
+2. 在 ruoli 的 **API 密钥**页，打开对应行的菜单，选 **CC Switch**，将应用切到 **Codex**，主模型选择 `gpt-6.3-astra`，点**打开 CC Switch**。
+3. 对照上表检查地址、上游格式和实际请求模型，保存并启用该供应商。若导入列表为空或没有目标模型，先核对分组，再到 CC Switch 里手动添加供应商并填写模型 ID。
+4. 完全退出并重新打开 Codex。新建对话时检查选中的模型，旧会话可能保留之前的选择。
+
+## 方法二：手动配置 CLI
+
+如未安装，请按 [Codex CLI 安装指南](https://learn.chatgpt.com/docs/cli)选择系统对应的方式。已有 Node.js 和 npm 时可运行以下命令。
 
 ```bash
 npm install -g @openai/codex
+codex --version
 ```
 
-## 使用 CC Switch 配置（推荐）
+### 1. 编辑用户配置
 
-打开 [CC Switch](https://ccswitch.lovable.app)，选择顶部 **Codex** 标签，点击 **+** 添加配置：
+打开 macOS 或 Linux 的 `~/.codex/config.toml`，Windows 使用 `%USERPROFILE%\.codex\config.toml`。如果设置了 `CODEX_HOME`，请改用该目录下的 `config.toml`。
 
-<Frame>
-  <img src="/images/cc-switch/config.png" alt="CC Switch 配置" />
-</Frame>
-
-| 字段 | 填写内容 |
-|------|---------|
-| 供应商名称 | 自定义，如 `ruoli_codex` |
-| API Key | 你的 Key |
-| 请求地址 | `https://ruoli.dev/v1` |
-
-## 手动配置
-
-编辑 `~/.codex/config.toml`：
+把前两行放在第一个 `[表名]` 之前，供应商段放在文件末尾。已有同名项就修改原值，保留你的其他设置。
 
 ```toml
-model = "claude-sonnet-4-20250514"
+model = "gpt-6.3-astra"
 model_provider = "ruoli"
 
 [model_providers.ruoli]
 name = "ruoli"
 base_url = "https://ruoli.dev/v1"
-env_key = "ruoli_API_KEY"
 wire_api = "responses"
+env_key = "RUOLI_API_KEY"
 ```
 
-设置环境变量：
+<Warning>使用用户目录里的文件。项目目录的 `.codex/config.toml` 不能覆盖供应商和鉴权设置。`env_key` 写环境变量名，密钥值在下一步输入。</Warning>
 
-```bash
-export ruoli_API_KEY=sk-你的KEY
+### 2. 在启动 Codex 的终端里输入密钥
+
+复制与你的系统对应的命令到终端。出现 `ruoli API Key` 提示后粘贴密钥并按回车，输入时不显示字符。
+
+<CodeGroup>
+
+```bash macOS / Linux (Bash, Zsh)
+printf 'ruoli API Key: '; IFS= read -rs RUOLI_API_KEY; printf '\n'
+export RUOLI_API_KEY
 ```
 
-## 切换模型
-
-修改 `config.toml` 中的 `model` 字段，或启动时指定：
-
-```bash
-codex --model gpt-4o
+```powershell Windows PowerShell
+$secureKey = Read-Host 'ruoli API Key' -AsSecureString
+$env:RUOLI_API_KEY = [System.Net.NetworkCredential]::new('', $secureKey).Password
+Remove-Variable secureKey
 ```
 
-也可以在 CC Switch 中切换模型。
+</CodeGroup>
 
-<Info>**官方文档**：[developers.openai.com/codex](https://developers.openai.com/codex)</Info>
+在**同一终端**进入项目目录并运行 `codex`。关闭终端后需重新设置变量。从桌面图标启动的应用可能读不到终端变量。
+
+## 验证和排错
+
+新建对话，选择 `gpt-6.3-astra`，发送 **请只回复 OK**。打开[使用日志](https://ruoli.dev/usage-logs/common)，确认对应时间、密钥名称和模型 ID 与本次选择一致。
+
+- **一直重新连接**。等最终错误出现，记录状态码和请求 ID。按[通用接入](/tools/general-access)用同一密钥和模型测试 Responses 流式请求。
+- **401 或找不到环境变量**。检查 `RUOLI_API_KEY` 拼写、启动终端和当前供应商。使用 CC Switch 时在应用里更新密钥。不要为了解决 401 随意打开 OpenAI 账号鉴权。
+- **能聊天但某个功能失败**。检查该模型及渠道是否支持所用的工具、流式输出或图片功能。更多情况见[常见问题](/platform/faq)。
+
+参考 [Codex 配置字段](https://learn.chatgpt.com/docs/config-file/config-reference)和[自定义模型供应商](https://developers.openai.com/codex/config-advanced/)。

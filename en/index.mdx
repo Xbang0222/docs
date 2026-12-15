@@ -1,77 +1,36 @@
 ---
 title: "Introduction"
-description: "Unified AI Model API Gateway"
+description: "Use ruoli to connect your AI tools and applications to model APIs."
+keywords: ["ruoli", "API", "console", "setup", "usage logs"]
 ---
 
-ruoli ([ruoli.dev](https://ruoli.dev)) is an AI model API gateway. One API Key, unified interface, access to Claude, GPT, Gemini, Deepseek and other mainstream large models.
+[ruoli](https://ruoli.dev) provides access to multiple model APIs. Start with the app you want to connect. If you already have a key, check that its group includes the model and that the model supports the app’s protocol.
 
-## Console
-
-After logging in, the console shows system notifications, usage logs, and quick access to common features:
-
-<Frame>
-  <img src="/images/console-dashboard.png" alt="ruoli Console Dashboard" />
-</Frame>
-
-Quick access on the right side:
-
-- **Support Group** — Contact after-sales support
-- **Tutorial** — View this documentation
-- **Status Monitor** — Check real-time channel status
-
-## Models & Pricing
-
-On the [pricing page](https://ruoli.dev/pricing), filter models by provider and view input/output prices per model, with available multipliers by group:
-
-<Frame>
-  <img src="/images/model-pricing.png" alt="Model Selection and Pricing" />
-</Frame>
-
-Filter by provider (Anthropic, Google, OpenAI, etc.) and group on the left. Model-specific pricing is shown on the right.
-
-## Create Tokens
-
-When creating an API Key on the tokens page, select a group to determine the pricing multiplier:
-
-<Frame>
-  <img src="/images/token-groups.png" alt="Token Group Selection" />
-</Frame>
-
-Each group shows its multiplier and description. For example, `gpt-pro` has a 0.3x multiplier while `cn` has 0.8x. Lower multiplier means cheaper.
-
-See [Models & Groups](/en/platform/models-and-groups) for details.
-
-## Service Monitoring
-
-Check real-time channel availability and status via the [status monitoring page](https://status.ruoli.dev/status/all):
-
-<Frame>
-  <img src="/images/status-monitor.png" alt="Service Status Monitor" />
-</Frame>
-
-## API Info
-
-| Item | Value |
-|------|-------|
-| API URL (OpenAI-compatible) | `https://ruoli.dev/v1` |
-| API URL (Anthropic / Gemini native) | `https://ruoli.dev` (without `/v1`) |
-| Auth | `Authorization: Bearer sk-YOUR-KEY` |
-
-<Info>Whether the URL includes `/v1` depends on the tool's protocol format — see [General Access](/en/tools/general-access).</Info>
-
-## Next Steps
-
-<CardGroup cols={2}>
-  <Card title="Quick Start" icon="rocket" href="/en/quickstart">
-    Sign up and get your API Key
+<Columns cols={2}>
+  <Card title="Quick start" icon="rocket" href="/en/quickstart">
+    Sign up, choose a model, create a key, and verify a reply
   </Card>
-  <Card title="Models & Groups" icon="layer-group" href="/en/platform/models-and-groups">
-    Choose a group and understand pricing
+  <Card title="FAQ" icon="circle-question" href="/en/platform/faq">
+    Troubleshoot reconnections, 401 errors, missing models, and interrupted streams
   </Card>
-  <Card title="CC Switch One-Click Setup" icon="arrow-right-arrow-left" href="/en/tools/cc-switch">
-    Configure all AI tools with one click
-  </Card>
-  <Card title="Billing & Top-Up" icon="wallet" href="/en/platform/billing">
-    Billing model and how to add funds
-  </Card>
-</CardGroup>
+</Columns>
+
+## Set up your app
+
+| App | Where to start |
+| --- | --- |
+| [Codex](/en/tools/codex) | Use GPT-6.3 Astra and Responses in the desktop app or CLI |
+| [Claude Code](/en/tools/claude-code) | Connect over Anthropic Messages and check aliases |
+| [Cherry Studio](/en/tools/cherry-studio) | Enable the built-in New API provider |
+| [CC Switch](/en/tools/cc-switch) | Import a key and choose direct or local routing for each app |
+| [General access](/en/tools/general-access) | Choose the correct URL and send a terminal test |
+
+## Console shortcuts
+
+- [Model Square](https://ruoli.dev/pricing). Copy model IDs and check endpoints, groups, and prices. See [Models and groups](/en/platform/models-and-groups).
+- [API Keys](https://ruoli.dev/keys). Create, copy, edit, or disable keys. One key per app makes it easier to track costs and rotate credentials.
+- [Wallet](https://ruoli.dev/wallet). Check your balance or top up. See [Billing and top-ups](/en/platform/billing) or [Check your balance by API](/en/platform/balance).
+- [Usage Logs](https://ruoli.dev/usage-logs/common). Match request times to models, key names, usage, and charges.
+- [Service status](https://status.ruoli.dev/status/all). Check monitored services. Use the actual error message and request ID to diagnose an individual failure.
+
+<Warning>Anyone with your key may spend your balance. Keep keys, import links, and screenshots containing secrets out of chats and support messages. If a key leaks, [disable and replace it](/en/platform/faq) promptly.</Warning>

@@ -1,269 +1,145 @@
 ---
 title: "FAQ"
-description: "Frequently asked questions about using ruoli"
+description: "Resolve reconnections, authentication errors, unavailable models, and broken streams. Check caching, balances, and image generation."
+keywords: ["reconnecting", "401", "403", "404", "429", "503", "Codex", "gpt-6.3-astra", "images", "cache"]
 ---
 
+When a ruoli request fails, note the **time, app, model ID, and final error**. If your key appeared in a chat or screenshot, [disable it](https://ruoli.dev/keys) first and use a replacement for testing.
+
+## Codex keeps reconnecting
+
+The retry counter tells you the client is trying again. Wait for the final error message, then follow these steps.
+
+<Steps>
+  <Step title="Check the actual model and endpoint">
+    The [Codex guide](/en/tools/codex) uses `gpt-6.3-astra`. Check that the key’s GPT group includes this model and that the actual request model in CC Switch matches. For direct access, use `https://ruoli.dev/v1` and **Responses (native)**.
+
+    If you chose a Chat-only upstream, confirm that [CC Switch routing for Codex](/en/tools/cc-switch) is enabled and running.
+  </Step>
+  <Step title="Send a short message in a new chat">
+    Save your changes, restart Codex, and send **Reply with OK** in a new chat. Open [Usage Logs](https://ruoli.dev/usage-logs/common) and match the time, key name, and model. If there is no entry, check the active provider, network, and authentication. Some early failures may leave no usage record.
+  </Step>
+  <Step title="Test the same key and model separately">
+    In a system terminal, run the matching upstream test in [General access](/en/tools/general-access). For direct Responses, look for text and `response.completed`. If only the app fails, compare its settings and check local routing.
+
+    Sending a curl command to a reconnecting Codex session still requires a model connection before it can run the command. This can expose your key and won’t isolate the API connection.
+  </Step>
+</Steps>
+
+## Troubleshoot by error
+
+| Symptom | What to check first |
+| --- | --- |
+| 400 / invalid parameters | Match the body to the endpoint. Responses takes `input` and Chat takes `messages`. Remove optional parameters |
+| 401 / Invalid token | The key the active provider reads, the variable name, expiration, and enabled status |
+| 403 / access denied | Model limits, group permissions, IP allowlist, and account status |
+| 404 / path not found | Check the final path for duplicate versions. The full Responses path is `/v1/responses` |
+| Model missing / no available channel | Exact model ID, group, endpoint, and [service status](https://status.ruoli.dev/status/all). This error may also return 503 |
+| Insufficient quota | Check both [Wallet](https://ruoli.dev/wallet) and [key quota](/en/platform/balance) |
+| 429 / request limited | Read the message. For rate limits, reduce concurrency and wait as directed. For quota errors, check available credit |
+| 5xx / timeout | Keep the request ID and check the status page and logs before submitting again |
+
 <AccordionGroup>
-  <Accordion title="How do I use gpt-image-2 in Codex?">
-    You do not need to switch the Codex model to `gpt-image-2`.
+  <Accordion title="Should I change requires_openai_auth after a Codex update causes a 401?">
+    First verify the key can call the target model in a terminal. For CC Switch, update the key in the active provider and reactivate it. For manual setup, check `model_provider`, `env_key` in the user-level `config.toml`, and the terminal that launched Codex.
 
-    <Warning>
-      <strong>Do not use <code>gpt-image-2</code> as the Codex main model.</strong> It only generates images and cannot replace a normal conversation or coding model.
-    </Warning>
+    Our manual example uses `RUOLI_API_KEY`. Match the capitalization exactly. If an older setup used `ruoli_API_KEY`, update both the configuration and the variable. The `requires_openai_auth` option controls OpenAI account authentication. Avoid using it as a general fix for 401 errors.
+  </Accordion>
+  <Accordion title="Stream disconnected before completion or a disconnect after HTTP 200">
+    HTTP 200 only indicates that the response started. Check the final streaming event. Record whether any text arrived, the last error, the time of the disconnect, and the request ID.
 
-    Keep `gpt-5.6`, or another conversation and coding model, as the Codex main model. When you ask for an image, Codex calls `gpt-image-2` in the background.
+    Try a short message in a new chat with the same model. If only longer chats fail, check context limits, attachments, and tools. If short requests also fail, compare terminal and client results. Check local routing, connectivity, and [service status](https://status.ruoli.dev/status/all). Check for recorded usage before retrying.
+  </Accordion>
+  <Accordion title="Why can I list models but not send a message?">
+    `GET /v1/models` lists models. Generation also depends on the protocol, route, quota, and request parameters. Test a minimal request with the same key, model, and endpoint. A Chat test on another model leaves your Codex setup untested.
+  </Accordion>
+  <Accordion title="What should I send to support?">
+    Use the template below. Give the key name only. Remove headers, credentials, import links, private conversations, and file contents.
 
-    ### Step 1: Configure Codex normally
+    ```text
+    Date, time, and time zone:
+    Client and version:
+    Key name and group:
+    Actual model ID and endpoint path:
+    Direct or CC Switch routing:
+    Status code, redacted error, and request ID:
+    Terminal result and matching usage entry:
+    ```
+  </Accordion>
+</AccordionGroup>
 
-    Follow the [Codex setup guide](/en/tools/codex) to connect Codex to ruoli:
+## Keys, charges, and caching
 
-    | Setting | Value |
-    | --- | --- |
-    | Main model | `gpt-5.6` or another conversation/coding model |
-    | API URL | `https://ruoli.dev/v1` |
-    | API Key | Your token from the ruoli console |
+<AccordionGroup>
+  <Accordion title="My key appeared in a chat or screenshot. What should I do?">
+    Disable the exposed key immediately in [API Keys](https://ruoli.dev/keys), create a new one, and update your apps. Check [Usage Logs](https://ruoli.dev/usage-logs/common) from the time of exposure. Keep times and request IDs for any unexpected usage and contact support. Deleting a chat or covering up a screenshot cannot revoke a key.
+  </Accordion>
+  <Accordion title="Why is my quota exhausted when my wallet has funds?">
+    Check your key’s own quota, expiration, and status. Unlimited quota removes only the key’s spending cap. In scripts, distinguish `data.total_available` from `data.user_quota.total_available`. See [Check your balance](/en/platform/balance).
+  </Accordion>
+  <Accordion title="Should I switch to Responses for more cache hits?">
+    Direct Codex connections use Responses. For other apps, choose a protocol the model supports. To compare caching, keep the model, group, and tools unchanged. Check several turns of the same long conversation in [Usage Logs](https://ruoli.dev/usage-logs/common). A single short greeting cannot measure long-context caching.
 
-    ### Step 2: Enable image generation
-
-    Open CC Switch and go to **Codex → Edit Provider → Config JSON**.
-
-    Find the active `[model_providers.your-provider-name]` section and add these two lines:
+    Changes to the prompt prefix, compressed history, and model or route switches can affect caching. The attribution setting in [Claude Code](/en/tools/claude-code) is an optional comparison.
+  </Accordion>
+  <Accordion title="How do I request Fast mode in Codex?">
+    Confirm support in the model and group, and check [pricing](https://ruoli.dev/pricing). Following the [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference), place this setting before the first table header in your user-level `config.toml`. Edit any existing entry in place.
 
     ```toml
-    requires_openai_auth = false
-    http_headers = { "x-openai-actor-authorization" = "local-image-extension" }
+    service_tier = "fast"
     ```
 
-    The highlighted area in this screenshot shows where to add them:
-
-    <Frame>
-      <img src="/images/codex/image-generation-config.png" alt="Enable gpt-image-2 in the Codex provider configuration" />
-    </Frame>
-
-    Save the configuration and restart Codex.
-
-    ### Step 3: Describe the image to Codex
-
-    You do not need an API command or a model switch. Ask Codex directly:
-
-    ```text
-    Generate a cyberpunk view of Shanghai at night in a 16:9 aspect ratio.
-    ```
-
-    Codex understands the request and calls `gpt-image-2` automatically.
-
-    <Info>
-      Your token must use the `gpt-pro` group. If you get a “no available channel” error, check that the token uses the correct group.
-    </Info>
+    Restart and open a new chat. Codex maps `fast` to the request value `priority`. Verify the actual service tier in the response or usage log. This setting alone cannot guarantee lower latency. Remove it and restart to restore the default.
   </Accordion>
+</AccordionGroup>
 
-  <Accordion title="How do I call the image generation API?">
-    To generate images from your own program, script, or website, call the image API directly. This method does not use Codex.
+## Image generation
 
-    Prepare these three values:
+<AccordionGroup>
+  <Accordion title="Should I switch the main Codex model to gpt-image-2 for images?">
+    Keep `gpt-6.3-astra` as the main conversational and coding model. Built-in generation requires an image tool in the client and support from the model, group, and upstream. Describe your image in a new chat, for example “Generate a 16:9 night view of Shanghai.”
 
-    | Item | Value |
-    | --- | --- |
-    | API endpoint | `https://ruoli.dev/v1/images/generations` |
-    | API Key | Your token from the ruoli console |
-    | Model | `gpt-image-2` |
+    Adding authentication headers by hand cannot grant image permissions. If the tool is unavailable, use the separate image endpoint below. Image requests can incur additional charges.
+  </Accordion>
+  <Accordion title="How do I generate an image in a script and save it locally?">
+    In [Model Square](https://ruoli.dev/pricing), select an image model supporting `/v1/images/generations`, PNG, and `b64_json`. Check access and pricing. Set `RUOLI_API_KEY` as shown in [General access](/en/tools/general-access) and replace `REPLACE_WITH_IMAGE_MODEL_ID` with the image model’s ID.
 
-    ### Direct API example
+    Save this as `generate.py` and run it with Python 3 in the same terminal. It writes to the current directory. For URL responses or asynchronous task IDs, follow the model’s own instructions. Check usage before retrying.
 
-    Replace `sk-YOUR_KEY` with your token, then run:
+    ```python
+    import base64
+    import json
+    import os
+    from pathlib import Path
+    from urllib.request import Request, urlopen
 
-    ```bash
-    curl https://ruoli.dev/v1/images/generations \
-      -H "Authorization: Bearer sk-YOUR_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{
-        "model": "gpt-image-2",
-        "prompt": "An orange cat wearing an astronaut helmet, sitting on the Moon, cinematic lighting"
-      }'
+    target = Path("ruoli-image.png")
+    if target.exists():
+        raise FileExistsError("Choose another output file before generating")
+    payload = {
+        "model": "REPLACE_WITH_IMAGE_MODEL_ID",
+        "prompt": "An orange cat on the Moon, soft light",
+        "output_format": "png",
+    }
+    request = Request(
+        "https://ruoli.dev/v1/images/generations",
+        data=json.dumps(payload).encode(),
+        headers={
+            "Authorization": "Bearer " + os.environ["RUOLI_API_KEY"],
+            "Content-Type": "application/json",
+        },
+    )
+    with urlopen(request, timeout=300) as response:
+        result = json.load(response)
+    images = result.get("data") or []
+    if not images or not images[0].get("b64_json"):
+        raise RuntimeError("Check the response format and usage log before retrying")
+    image = base64.b64decode(images[0]["b64_json"], validate=True)
+    with target.open("xb") as file:
+        file.write(image)
+    print(target)
     ```
 
-    The text after `prompt` describes the image. Replace it with your own description.
-
-    ### New to coding? Let an Agent configure it
-
-    Paste the following prompt into Codex or another coding Agent. Replace `sk-YOUR_KEY` with your token:
-
-    ```text
-    Create a Skill that calls an image generation model, and test whether it can generate an image successfully.
-
-    API endpoint: https://ruoli.dev/v1/images/generations
-    API Key: sk-YOUR_KEY
-    Model: gpt-image-2
-
-    Use the OpenAI-compatible Images API and pass the key with Authorization: Bearer.
-    Do not write the API Key into the Skill or commit it to Git. Store it in the RUOLI_API_KEY environment variable.
-    The Skill should accept my image description, call the API, and save the generated image.
-    When finished, explain in plain language how I can use the Skill again.
-    ```
-
-    <Warning>Never send a real API Key to strangers or commit it to a public repository.</Warning>
-  </Accordion>
-
-  <Accordion title="How do I enable Fast mode in Codex?">
-    Think of Fast mode as a priority lane for Codex. When enabled, requests use the `priority` service tier.
-
-    <Steps>
-      <Step title="Open the Codex Config JSON">
-        Open CC Switch and go to **Codex → Edit Provider → Config JSON**.
-      </Step>
-
-      <Step title="Add the Fast mode setting">
-        Find the general settings near the top, alongside options such as `model` and `model_reasoning_effort`, then add this line:
-
-        ```toml
-        service_tier = "priority"
-        ```
-
-        The highlighted area in this screenshot shows where to add it:
-
-        <Frame>
-          <img src="/images/codex/fast-mode-config.png" alt="Set service_tier to priority in the Codex Config JSON" />
-        </Frame>
-
-        <Warning>
-          Put `service_tier` in the top-level general settings. Do not put it inside `[model_providers]` or a provider section.
-        </Warning>
-      </Step>
-
-      <Step title="Save and restart Codex">
-        Click **Save**, fully quit Codex, and open it again. Fast mode will take effect after the restart.
-      </Step>
-    </Steps>
-
-    To turn Fast mode off later, remove the `service_tier = "priority"` line and restart Codex.
-  </Accordion>
-
-  <Accordion title="How to fix 401 Invalid token after updating Codex">
-    After updating the Codex CLI or App to version 149, you may see this error as soon as you send a request:
-
-    ```text
-    unexpected status 401 Unauthorized: Invalid token (request id: xxx),
-    url: https://ruoli.dev/v1/responses
-    ```
-
-    Think of it this way: **the key is not necessarily broken; the new Codex version may not be carrying it in the way the relay expects.** Enable OpenAI authentication in the provider configuration.
-
-    <Steps>
-      <Step title="Open the Codex Config JSON">
-        Open CC Switch and go to **Codex → Edit Provider → Config JSON**.
-
-        If you do not use CC Switch, open `~/.codex/config.toml` directly.
-      </Step>
-
-      <Step title="Find the active provider">
-        Check the `model_provider` value near the top of the file:
-
-        ```toml
-        model_provider = "ruoli"
-        ```
-
-        Then find the provider section with the same name:
-
-        ```toml
-        [model_providers.ruoli]
-        ```
-
-        Your provider may have a different name. Use the name from your own configuration.
-      </Step>
-
-      <Step title="Enable OpenAI authentication">
-        Add this setting inside that provider section:
-
-        ```toml
-        requires_openai_auth = true
-        ```
-
-        The completed section should look similar to this:
-
-        ```toml
-        [model_providers.ruoli]
-        name = "ruoli"
-        base_url = "https://ruoli.dev/v1"
-        wire_api = "responses"
-        requires_openai_auth = true
-        ```
-
-        <Warning>
-          If the configuration already contains `requires_openai_auth = false`, do not add a second line. Change `false` to `true`. Duplicate settings prevent Codex from reading the configuration.
-        </Warning>
-      </Step>
-
-      <Step title="Save and restart Codex">
-        Save the configuration, fully quit the Codex CLI or App, and open it again. Send another message; the `401 Invalid token` error should normally be gone.
-      </Step>
-    </Steps>
-
-    <Info>
-      This fix is for `401 Unauthorized: Invalid token` errors that started **after updating to version 149**. If the error remains, check whether the API Key is correct, active, and free of leading or trailing spaces.
-    </Info>
-  </Accordion>
-
-  <Accordion title="What should I do if I see Stream disconnected before completion?">
-    This error means the connection ended before Codex finished its response. It does not always mean the relay service is down. Check these four causes in order.
-
-    <Steps>
-      <Step title="Check your network">
-        An unstable connection is the most common cause. If the network briefly drops, the Codex response can stop as well.
-
-        Try the following:
-
-        - Turn your proxy or VPN off and on again
-        - Switch to another proxy node
-        - Switch between Wi-Fi and a mobile hotspot
-        - Send the same question again after the connection recovers
-
-        If the retry works, the cause was probably a temporary local network issue.
-      </Step>
-
-      <Step title="Check whether the conversation is too long">
-        A longer conversation gives Codex more context to send with every request. The request may fail when that content exceeds the model's context limit.
-
-        The easiest fix is to **start a new conversation and ask again.**
-
-        If the new conversation works, the old one was probably too long. To preserve important information, ask Codex to summarize it first, then paste the summary into the new conversation.
-      </Step>
-
-      <Step title="Check whether the request triggered a safety refusal">
-        OpenAI may refuse requests involving illegal actions, malicious attacks, dangerous behavior, or other high-risk content. The connection may end before a complete answer is returned.
-
-        Check whether your question could be interpreted as harmful. Rewrite it to describe a legitimate, safe purpose. Do not try to bypass the model's safety restrictions.
-      </Step>
-
-      <Step title="Check the relay service">
-        If the network is stable, a new conversation still fails, and the question is safe, the relay channel may be temporarily unavailable.
-
-        Check the group messages for an outage notice or maintenance announcement. If other users are reporting the same error, wait for the service to recover and try again.
-      </Step>
-    </Steps>
-
-    <Info>Check the causes in order. The first three are also common, so this error does not automatically mean the relay service is down.</Info>
-  </Accordion>
-
-  <Accordion title="Low cache hit rate or unexpectedly high cost in Claude Code?">
-    It's almost always the default attribution header — every request carries a dynamic session ID that blows out the upstream prompt cache.
-
-    In CC Switch → **Edit Provider → Config JSON**, add one line to `env`:
-
-    ```json
-    "CLAUDE_CODE_ATTRIBUTION_HEADER": "0"
-    ```
-
-    Recommended whether you're on native Claude or a third-party model. See [Disable Attribution Header](/en/tools/claude-code#disable-attribution-header-required) for details.
-  </Accordion>
-
-  <Accordion title="How do I check my balance with an API Key?">
-    No console login needed. Run this one command (replace `sk-YOUR-KEY` with your Key):
-
-    ```bash
-    curl https://ruoli.dev/api/usage/token/ \
-      -H "Authorization: Bearer sk-YOUR-KEY"
-    ```
-
-    Divide `total_available` in the response by 500000 to get the remaining amount in CNY. For an unlimited token, turn on **Allow querying user quota** first to see your account balance. See [Check Your Balance](/en/platform/balance).
+    If you ask an AI assistant for a script, tell it to read RUOLI_API_KEY from the environment without printing or saving the value. Keep the actual key out of the chat.
   </Accordion>
 </AccordionGroup>

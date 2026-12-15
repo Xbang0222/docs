@@ -1,64 +1,179 @@
 ---
 title: "通用接入"
-description: "任意兼容工具都能照这套方法接入 ruoli"
+description: "分清基础地址和完整接口，在终端单独验证密钥、模型及流式回复。"
+keywords: ["API", "Base URL", "curl", "PowerShell", "Responses", "Chat Completions", "Messages", "Gemini"]
 ---
 
-ruoli 兼容主流大模型的 API 协议。只要你的工具支持自定义 API 地址和 Key，就能接入 —— 不在本文档单独列出的工具也一样。
+接入 ruoli 时先看工具要求填写**基础地址**还是**完整接口地址**。基础地址由工具补齐路径。自己发 HTTP 请求时，使用完整地址。
 
-只需要两样东西：
+## 选择地址和协议
 
-| 项目 | 值 |
-|------|-----|
-| API Key | 在 [ruoli.dev](https://ruoli.dev) 控制台「令牌」页创建并复制 |
-| API 地址 | 见下方「两种地址格式」 |
+| 协议 | 常用基础地址 | 发起生成请求的路径 |
+| --- | --- | --- |
+| OpenAI Responses | `https://ruoli.dev/v1` | `POST /v1/responses` |
+| OpenAI Chat Completions | `https://ruoli.dev/v1` | `POST /v1/chat/completions` |
+| Anthropic Messages | `https://ruoli.dev` | `POST /v1/messages` |
+| Gemini 原生 | `https://ruoli.dev` | `POST /v1beta/models/{model}:generateContent` |
 
-认证方式统一为：`Authorization: Bearer sk-你的KEY`。
+完整地址由站点域名加上第三列的路径组成，例如 `https://ruoli.dev/v1/responses`。客户端如果自动补版本号，只填 `https://ruoli.dev`。检查最终请求，避免出现重复的 `/v1/v1`。
 
-## 两种地址格式（关键）
+OpenAI 兼容请求用 `Authorization: Bearer` 携带密钥。Anthropic 原生请求可用 `x-api-key`，Gemini 原生请求用 `x-goog-api-key`，并将路径中的 `{model}` 换成模型 ID。使用客户端的 **API Key** 输入框时只粘贴密钥本身。
 
-ruoli 同时支持两套接入协议，**地址不一样**，填错会直接连不上：
+<Info>使用 [Codex](/tools/codex)、[Claude Code](/tools/claude-code)、[Cherry Studio](/tools/cherry-studio) 或 [CC Switch](/tools/cc-switch) 时，优先按对应教程操作。客户端已能正常回复且[使用日志](https://ruoli.dev/usage-logs/common)匹配，就不必运行下面的命令。</Info>
 
-| 协议格式 | API 地址 | 典型工具 |
-|---------|---------|---------|
-| **OpenAI 兼容**（Chat Completions / Responses） | `https://ruoli.dev/v1` | Codex、Cherry Studio，以及绝大多数兼容 OpenAI 的工具 |
-| **原生格式**（Anthropic / Gemini 等） | `https://ruoli.dev`（**不带** `/v1`） | Claude Code（Anthropic）、Gemini CLI（Gemini） |
+## 1. 在终端输入密钥
 
-<Warning>
-判断方法：如果工具让你填的是 **OpenAI / OpenAI 兼容** 地址，用 `https://ruoli.dev/v1`；如果填的是 **Anthropic、Gemini 等原生厂商** 地址，用 `https://ruoli.dev`（不带 `/v1`）。
+<Warning>在电脑的终端或 Windows PowerShell 中运行，别发到 AI 对话框。不要把密钥写进命令、源代码或截图。下方请求会直接访问 ruoli，不经过 CC Switch 的本地路由。</Warning>
 
-这些原生协议的 SDK 会自己拼接路径，多写一个 `/v1` 反而会出错。
-</Warning>
+复制对应系统的代码。等到出现 `ruoli API Key` 提示后，再粘贴密钥并回车。输入时不显示字符。后续命令在同一个终端里运行，用完关闭该终端。
 
-## 通用配置示例
+<CodeGroup>
 
-大多数兼容 OpenAI 的工具，填这三项即可：
-
-| 字段 | 填写内容 |
-|------|---------|
-| 提供商 / Provider | 自定义，如 `ruoli` |
-| API 地址 / Base URL | `https://ruoli.dev/v1` |
-| API Key | `sk-你的KEY` |
-
-然后填入你想用的模型名（如 `claude-sonnet-4-20250514`、`gpt-4o`），即可开始使用。
-
-## 验证是否接通
-
-配置完成后，用下面这条命令确认能正常返回（OpenAI 兼容格式）：
-
-```bash
-curl https://ruoli.dev/v1/chat/completions \
-  -H "Authorization: Bearer sk-你的KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "claude-sonnet-4-20250514",
-    "messages": [{"role": "user", "content": "hi"}]
-  }'
+```bash macOS / Linux (Bash, Zsh)
+printf 'ruoli API Key: '; IFS= read -rs RUOLI_API_KEY; printf '\n'
+export RUOLI_API_KEY
 ```
 
-返回一段 JSON、其中有 `content` 文本，就说明接通了。常见报错见 [常见问题](/platform/faq)。
+```powershell Windows PowerShell
+$secureKey = Read-Host 'ruoli API Key' -AsSecureString
+$env:RUOLI_API_KEY = [System.Net.NetworkCredential]::new('', $secureKey).Password
+Remove-Variable secureKey
+```
 
-<Info>
-**已为常用工具准备了专页**：[Claude Code](/tools/claude-code) · [Codex](/tools/codex) · [Cherry Studio](/tools/cherry-studio)。
+</CodeGroup>
 
-想批量管理多个 CLI 工具的连接？用 [CC Switch](/tools/cc-switch) 配置助手一键搞定。
-</Info>
+## 2. 查看这把密钥的模型列表
+
+<CodeGroup>
+
+```bash macOS / Linux (curl)
+printf 'Authorization: Bearer %s\n' "$RUOLI_API_KEY" |
+  curl -sS --max-time 30 -H @- https://ruoli.dev/v1/models
+```
+
+```powershell Windows PowerShell
+$headers = @{ Authorization = "Bearer $env:RUOLI_API_KEY" }
+$result = Invoke-RestMethod -Uri 'https://ruoli.dev/v1/models' -Headers $headers -TimeoutSec 30
+$result.data.id
+```
+
+</CodeGroup>
+
+在返回的 `data` 中查找目标模型的 `id`。PowerShell 示例直接列出 ID。只查到名称还不能确认模型能生成回复。若找不到目标模型，检查[分组和模型限制](/platform/models-and-groups)，再核对[模型广场](https://ruoli.dev/pricing)的端点。
+
+## 3. 只测你要用的接口
+
+Responses 示例使用 `gpt-6.3-astra`。其他示例中的 `REPLACE_WITH_MODEL_ID` 需要换成对应接口可用的完整 ID。测试时使用与客户端相同的密钥和模型。每次生成测试都可能计费。
+
+### Responses 流式测试
+
+Codex 直连 GPT-6.3 Astra 时，先在上一步确认密钥能使用 `gpt-6.3-astra`。如果实际选了其他 GPT 模型，请同步更换下面的 `model`。请求体使用 `input`，并开启 `stream`。注意路径是复数 `/v1/responses`，后面没有 `/completions`。
+
+<CodeGroup>
+
+```bash macOS / Linux (curl)
+printf 'Authorization: Bearer %s\n' "$RUOLI_API_KEY" |
+  curl -sS -N --max-time 120 -H @- \
+    -H 'Content-Type: application/json' \
+    -d '{"model":"gpt-6.3-astra","input":[{"role":"user","content":"Reply with OK"}],"stream":true,"store":false}' \
+    -w '\nHTTP %{http_code}\n' \
+    https://ruoli.dev/v1/responses
+```
+
+```powershell Windows PowerShell
+$body = @{
+  model = 'gpt-6.3-astra'
+  input = @(@{ role = 'user'; content = 'Reply with OK' })
+  stream = $true
+  store = $false
+} | ConvertTo-Json -Depth 6
+$request = @{
+  Uri = 'https://ruoli.dev/v1/responses'
+  Method = 'Post'
+  Headers = @{ Authorization = "Bearer $env:RUOLI_API_KEY" }
+  ContentType = 'application/json'
+  Body = $body
+  TimeoutSec = 120
+}
+Invoke-RestMethod @request
+```
+
+</CodeGroup>
+
+成功时可看到文本片段和结束事件 `response.completed`。PowerShell 可能等流结束后才一起显示。若只收到 HTTP 200，随后出现 `error`、`response.failed` 或提前断开，仍需排查。
+
+### Chat Completions 测试
+
+适用于使用 Chat 协议的客户端，或 CC Switch 转换后的 Chat 上游。请求体使用 `messages`。
+
+<CodeGroup>
+
+```bash macOS / Linux (curl)
+printf 'Authorization: Bearer %s\n' "$RUOLI_API_KEY" |
+  curl -sS --max-time 120 -H @- \
+    -H 'Content-Type: application/json' \
+    -d '{"model":"REPLACE_WITH_MODEL_ID","messages":[{"role":"user","content":"Reply with OK"}]}' \
+    -w '\nHTTP %{http_code}\n' \
+    https://ruoli.dev/v1/chat/completions
+```
+
+```powershell Windows PowerShell
+$body = @{
+  model = 'REPLACE_WITH_MODEL_ID'
+  messages = @(@{ role = 'user'; content = 'Reply with OK' })
+} | ConvertTo-Json -Depth 6
+$request = @{
+  Uri = 'https://ruoli.dev/v1/chat/completions'
+  Method = 'Post'
+  Headers = @{ Authorization = "Bearer $env:RUOLI_API_KEY" }
+  ContentType = 'application/json'
+  Body = $body
+  TimeoutSec = 120
+}
+Invoke-RestMethod @request | ConvertTo-Json -Depth 12
+```
+
+</CodeGroup>
+
+检查 `choices[0].message.content` 中的回复。成功仅说明这个模型能处理该 Chat 请求。若经 CC Switch 转换，还要回到客户端验证本地路由。
+
+### Anthropic Messages 测试
+
+适用于 Claude Code 的直接上游。选择支持 Messages 的模型，请求中包含 `max_tokens` 和 `anthropic-version`。
+
+<CodeGroup>
+
+```bash macOS / Linux (curl)
+printf 'x-api-key: %s\n' "$RUOLI_API_KEY" |
+  curl -sS --max-time 120 -H @- \
+    -H 'anthropic-version: 2023-06-01' \
+    -H 'Content-Type: application/json' \
+    -d '{"model":"REPLACE_WITH_MODEL_ID","max_tokens":64,"messages":[{"role":"user","content":"Reply with OK"}]}' \
+    -w '\nHTTP %{http_code}\n' \
+    https://ruoli.dev/v1/messages
+```
+
+```powershell Windows PowerShell
+$body = @{
+  model = 'REPLACE_WITH_MODEL_ID'
+  max_tokens = 64
+  messages = @(@{ role = 'user'; content = 'Reply with OK' })
+} | ConvertTo-Json -Depth 6
+$request = @{
+  Uri = 'https://ruoli.dev/v1/messages'
+  Method = 'Post'
+  Headers = @{ 'x-api-key' = $env:RUOLI_API_KEY; 'anthropic-version' = '2023-06-01' }
+  ContentType = 'application/json'
+  Body = $body
+  TimeoutSec = 120
+}
+Invoke-RestMethod @request | ConvertTo-Json -Depth 12
+```
+
+</CodeGroup>
+
+检查 `content` 数组中 `type` 为 `text` 的内容块。若基础测试能回复、客户端却无法使用工具，继续核对模型的工具支持和客户端配置。
+
+## 4. 对照客户端结果
+
+终端成功但客户端失败时，核对客户端实际使用的供应商、模型、协议和路由。两边都失败时，记录请求时间、错误码、请求 ID 和脱敏后的错误消息，按[常见问题](/platform/faq)逐项检查。

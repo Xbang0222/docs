@@ -1,64 +1,179 @@
 ---
-title: "General Access"
-description: "Connect any compatible tool to ruoli with one recipe"
+title: "General access"
+description: "Choose the correct base URL and verify your key, model, and streaming response in a terminal."
+keywords: ["API", "base URL", "curl", "PowerShell", "Responses", "Chat Completions", "Messages", "Gemini"]
 ---
 
-ruoli is compatible with the API protocols of mainstream large models. As long as your tool lets you set a custom API URL and Key, it works — including tools not listed individually in these docs.
+Check whether your client asks for a **base URL** or a **full endpoint**. A client adds a path to a base URL. A direct HTTP request needs the complete endpoint.
 
-You only need two things:
+## Choose the URL and protocol
 
-| Item | Value |
-|------|-------|
-| API Key | Create and copy it on the **Tokens** page in the [ruoli.dev](https://ruoli.dev) console |
-| API URL | See "Two URL Formats" below |
+| Protocol | Common base URL | Generation request path |
+| --- | --- | --- |
+| OpenAI Responses | `https://ruoli.dev/v1` | `POST /v1/responses` |
+| OpenAI Chat Completions | `https://ruoli.dev/v1` | `POST /v1/chat/completions` |
+| Anthropic Messages | `https://ruoli.dev` | `POST /v1/messages` |
+| Native Gemini | `https://ruoli.dev` | `POST /v1beta/models/{model}:generateContent` |
 
-Authentication is always: `Authorization: Bearer sk-YOUR-KEY`.
+Combine the host with the path in the last column for a full endpoint, such as `https://ruoli.dev/v1/responses`. Use `https://ruoli.dev` if your client adds the version. Check for a duplicated `/v1/v1` in the final request.
 
-## Two URL Formats (Important)
+OpenAI-compatible requests authenticate with `Authorization: Bearer`. Native Anthropic requests can use `x-api-key`. Use `x-goog-api-key` for native Gemini and replace `{model}` in the path with the model ID. Paste only the key itself into an app’s **API Key** field.
 
-ruoli supports two access protocols, and **the URL differs** — using the wrong one will fail to connect:
+<Info>Start with the guide for [Codex](/en/tools/codex), [Claude Code](/en/tools/claude-code), [Cherry Studio](/en/tools/cherry-studio), or [CC Switch](/en/tools/cc-switch). If the app replies and [Usage Logs](https://ruoli.dev/usage-logs/common) match, you can skip the commands below.</Info>
 
-| Protocol | API URL | Typical tools |
-|----------|---------|---------------|
-| **OpenAI-compatible** (Chat Completions / Responses) | `https://ruoli.dev/v1` | Codex, Cherry Studio, and most OpenAI-compatible tools |
-| **Native** (Anthropic / Gemini, etc.) | `https://ruoli.dev` (**without** `/v1`) | Claude Code (Anthropic), Gemini CLI (Gemini) |
+## 1. Enter the key in a terminal
 
-<Warning>
-Rule of thumb: if the tool asks for an **OpenAI / OpenAI-compatible** URL, use `https://ruoli.dev/v1`; if it asks for a **native vendor** URL (Anthropic, Gemini, etc.), use `https://ruoli.dev` (without `/v1`).
+<Warning>Use a system terminal or Windows PowerShell. Never paste these commands into an AI chat. Keep the key out of command text, source files, and screenshots. These tests contact ruoli directly and bypass CC Switch’s local router.</Warning>
 
-These native SDKs build the path themselves, so an extra `/v1` will break the request.
-</Warning>
+Run the code for your system. Wait for the `ruoli API Key` prompt, paste the key, and press Enter. The terminal hides your input. Run the next steps in the same terminal and close it when finished.
 
-## Universal Configuration Example
+<CodeGroup>
 
-For most OpenAI-compatible tools, these three fields are all you need:
-
-| Field | Value |
-|-------|-------|
-| Provider | Custom, e.g. `ruoli` |
-| Base URL | `https://ruoli.dev/v1` |
-| API Key | `sk-YOUR-KEY` |
-
-Then enter the model name you want (e.g. `claude-sonnet-4-20250514`, `gpt-4o`) and you're ready to go.
-
-## Verify the Connection
-
-After configuring, run the command below to confirm you get a valid response (OpenAI-compatible format):
-
-```bash
-curl https://ruoli.dev/v1/chat/completions \
-  -H "Authorization: Bearer sk-YOUR-KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "claude-sonnet-4-20250514",
-    "messages": [{"role": "user", "content": "hi"}]
-  }'
+```bash macOS / Linux (Bash, Zsh)
+printf 'ruoli API Key: '; IFS= read -rs RUOLI_API_KEY; printf '\n'
+export RUOLI_API_KEY
 ```
 
-If you get back JSON containing a `content` text field, you're connected. For common errors, see the [FAQ](/en/platform/faq).
+```powershell Windows PowerShell
+$secureKey = Read-Host 'ruoli API Key' -AsSecureString
+$env:RUOLI_API_KEY = [System.Net.NetworkCredential]::new('', $secureKey).Password
+Remove-Variable secureKey
+```
 
-<Info>
-**Dedicated pages for popular tools**: [Claude Code](/en/tools/claude-code) · [Codex](/en/tools/codex) · [Cherry Studio](/en/tools/cherry-studio).
+</CodeGroup>
 
-Need to manage connections for multiple CLI tools at once? Use the [CC Switch](/en/tools/cc-switch) setup helper.
-</Info>
+## 2. List the models visible to this key
+
+<CodeGroup>
+
+```bash macOS / Linux (curl)
+printf 'Authorization: Bearer %s\n' "$RUOLI_API_KEY" |
+  curl -sS --max-time 30 -H @- https://ruoli.dev/v1/models
+```
+
+```powershell Windows PowerShell
+$headers = @{ Authorization = "Bearer $env:RUOLI_API_KEY" }
+$result = Invoke-RestMethod -Uri 'https://ruoli.dev/v1/models' -Headers $headers -TimeoutSec 30
+$result.data.id
+```
+
+</CodeGroup>
+
+Look for the model’s `id` in `data`. The PowerShell example lists the IDs directly. Listing a model does not prove it can generate a reply. If it’s missing, check [groups and model limits](/en/platform/models-and-groups) and the endpoints in [Model Square](https://ruoli.dev/pricing).
+
+## 3. Test only the protocol you use
+
+The Responses example uses `gpt-6.3-astra`. In the other examples, replace `REPLACE_WITH_MODEL_ID` with the exact ID for that endpoint. Use the same key and model as your app. Each generation test may incur charges.
+
+### Stream a Responses request
+
+For a direct Codex connection to GPT-6.3 Astra, confirm the key lists `gpt-6.3-astra` first. If you selected another GPT model, update `model` below. Send `input` with `stream` enabled. The path ends with the plural `/v1/responses`. Nothing follows it.
+
+<CodeGroup>
+
+```bash macOS / Linux (curl)
+printf 'Authorization: Bearer %s\n' "$RUOLI_API_KEY" |
+  curl -sS -N --max-time 120 -H @- \
+    -H 'Content-Type: application/json' \
+    -d '{"model":"gpt-6.3-astra","input":[{"role":"user","content":"Reply with OK"}],"stream":true,"store":false}' \
+    -w '\nHTTP %{http_code}\n' \
+    https://ruoli.dev/v1/responses
+```
+
+```powershell Windows PowerShell
+$body = @{
+  model = 'gpt-6.3-astra'
+  input = @(@{ role = 'user'; content = 'Reply with OK' })
+  stream = $true
+  store = $false
+} | ConvertTo-Json -Depth 6
+$request = @{
+  Uri = 'https://ruoli.dev/v1/responses'
+  Method = 'Post'
+  Headers = @{ Authorization = "Bearer $env:RUOLI_API_KEY" }
+  ContentType = 'application/json'
+  Body = $body
+  TimeoutSec = 120
+}
+Invoke-RestMethod @request
+```
+
+</CodeGroup>
+
+Look for text deltas and a final `response.completed` event. PowerShell may display everything after the stream ends. HTTP 200 alone is inconclusive if the stream then emits `error`, `response.failed`, or disconnects.
+
+### Test Chat Completions
+
+Use this for a Chat client or the upstream service behind a CC Switch Chat conversion. Send `messages`.
+
+<CodeGroup>
+
+```bash macOS / Linux (curl)
+printf 'Authorization: Bearer %s\n' "$RUOLI_API_KEY" |
+  curl -sS --max-time 120 -H @- \
+    -H 'Content-Type: application/json' \
+    -d '{"model":"REPLACE_WITH_MODEL_ID","messages":[{"role":"user","content":"Reply with OK"}]}' \
+    -w '\nHTTP %{http_code}\n' \
+    https://ruoli.dev/v1/chat/completions
+```
+
+```powershell Windows PowerShell
+$body = @{
+  model = 'REPLACE_WITH_MODEL_ID'
+  messages = @(@{ role = 'user'; content = 'Reply with OK' })
+} | ConvertTo-Json -Depth 6
+$request = @{
+  Uri = 'https://ruoli.dev/v1/chat/completions'
+  Method = 'Post'
+  Headers = @{ Authorization = "Bearer $env:RUOLI_API_KEY" }
+  ContentType = 'application/json'
+  Body = $body
+  TimeoutSec = 120
+}
+Invoke-RestMethod @request | ConvertTo-Json -Depth 12
+```
+
+</CodeGroup>
+
+Check `choices[0].message.content` for the reply. This confirms the Chat request for that model only. If you use CC Switch to translate protocols, test the local route from the client as well.
+
+### Test Anthropic Messages
+
+Use this for the upstream connection used by Claude Code. Choose a model with a Messages endpoint and include `max_tokens` and `anthropic-version`.
+
+<CodeGroup>
+
+```bash macOS / Linux (curl)
+printf 'x-api-key: %s\n' "$RUOLI_API_KEY" |
+  curl -sS --max-time 120 -H @- \
+    -H 'anthropic-version: 2023-06-01' \
+    -H 'Content-Type: application/json' \
+    -d '{"model":"REPLACE_WITH_MODEL_ID","max_tokens":64,"messages":[{"role":"user","content":"Reply with OK"}]}' \
+    -w '\nHTTP %{http_code}\n' \
+    https://ruoli.dev/v1/messages
+```
+
+```powershell Windows PowerShell
+$body = @{
+  model = 'REPLACE_WITH_MODEL_ID'
+  max_tokens = 64
+  messages = @(@{ role = 'user'; content = 'Reply with OK' })
+} | ConvertTo-Json -Depth 6
+$request = @{
+  Uri = 'https://ruoli.dev/v1/messages'
+  Method = 'Post'
+  Headers = @{ 'x-api-key' = $env:RUOLI_API_KEY; 'anthropic-version' = '2023-06-01' }
+  ContentType = 'application/json'
+  Body = $body
+  TimeoutSec = 120
+}
+Invoke-RestMethod @request | ConvertTo-Json -Depth 12
+```
+
+</CodeGroup>
+
+Look for a block with `type` set to `text` in the `content` array. If this test works but tools fail in the client, check the model’s tool support and client configuration.
+
+## 4. Compare with the app
+
+If the terminal works but the app fails, check the active provider, model, protocol, and local routing. If both fail, record the time, error code, request ID, and redacted message. See the [FAQ](/en/platform/faq).

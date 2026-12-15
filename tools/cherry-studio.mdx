@@ -1,29 +1,27 @@
 ---
 title: "Cherry Studio"
-description: "在 Cherry Studio 中配置 ruoli"
+description: "用内置 New API 服务商接入 ruoli，选择协议并测试聊天模型。"
+keywords: ["Cherry Studio", "New API", "模型服务", "API 地址", "OpenAI 兼容"]
 ---
 
-[Cherry Studio](https://cherry-ai.com) 是一个开源的跨平台桌面 AI 聊天客户端，支持 Windows、macOS 和 Linux。
+在 [Cherry Studio](https://github.com/CherryHQ/cherry-studio/releases) 中接入 ruoli，优先选内置的 **New API** 服务商。它会根据协议补齐版本路径，地址栏只填 `https://ruoli.dev`。
 
-## 安装
+## 使用内置 New API
 
-前往 [cherry-ai.com](https://cherry-ai.com) 下载对应平台的安装包。
+1. 打开**设置 → 模型服务 → New API**。
+2. 在 **API 密钥**栏粘贴 [ruoli 密钥](https://ruoli.dev/keys)。**API 地址**填 `https://ruoli.dev`，末尾不用加 `/v1`、`/chat/completions` 或 `#`。
+3. 获取模型列表，或用[模型广场](https://ruoli.dev/pricing)复制的完整 ID 手动添加。核对模型支持的协议，例如 OpenAI Chat、OpenAI Responses 或 Anthropic Messages。
+4. 选目标模型进行**检测**，然后打开服务商的启用开关。回到聊天窗口，新建话题并选中 **New API** 下的目标模型。
+5. 发送 **请只回复 OK**，打开[使用日志](https://ruoli.dev/usage-logs/common)确认请求记录。检测和聊天都可能产生费用。
 
-或从 [GitHub Releases](https://github.com/kangfenmao/cherry-studio/releases) 下载。
+## 找不到 New API 时
 
-## 配置 ruoli
+可以更新客户端，或添加自定义 OpenAI 兼容服务商。先确认它使用 Chat Completions 还是 Responses，并选择支持该协议的模型。
 
-1. 打开 Cherry Studio，点击左下角 **设置**
-2. 进入 **模型提供商** 页面
-3. 点击添加自定义提供商，填写：
+如果客户端自动补 `/v1`，填写 `https://ruoli.dev`。如果它要求完整的 OpenAI Base URL，填写 `https://ruoli.dev/v1`。检查最终地址只出现一次 `/v1`，对应路径见[通用接入](/tools/general-access)。
 
-| 字段 | 填写内容 |
-|------|---------|
-| 提供商名称 | `ruoli` |
-| API Key | `sk-你的KEY` |
-| API 地址 | `https://ruoli.dev/v1` |
+## 检测成功，聊天却失败
 
-4. 添加你需要的模型名称，例如 `claude-sonnet-4-20250514`、`gpt-4o`
-5. 保存后，在聊天界面的模型下拉框中选择即可
+检查聊天窗口选中的服务商和模型是否与检测时一致。如果之前为不同协议单独填过地址，清除错误的旧地址后再测。不要把真实密钥或完整配置发给别人。
 
-<Info>**官方网站**：[cherry-ai.com](https://cherry-ai.com)</Info>
+参考 [Cherry Studio 的 New API 配置说明](https://github.com/CherryHQ/cherry-studio-docs/blob/main/pre-basic/providers/newapi.md)。

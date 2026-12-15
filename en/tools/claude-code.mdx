@@ -1,117 +1,99 @@
 ---
 title: "Claude Code"
-description: "Configure ruoli in Claude Code"
+description: "Connect to ruoli with Anthropic Messages and check aliases, caching, and auto-compaction."
+keywords: ["Claude Code", "Anthropic", "ANTHROPIC_BASE_URL", "model mapping", "cache", "compaction"]
 ---
 
-[Claude Code](https://code.claude.com/docs) is an AI coding agent by Anthropic that reads code, edits files, and runs commands in the terminal.
+Claude Code uses Anthropic Messages. Choose a Claude model with this endpoint in [Model Square](https://ruoli.dev/pricing), copy its exact ID, and confirm that your [key’s group](/en/platform/models-and-groups) allows it.
 
-## Installation
+Follow the [official installation instructions](https://code.claude.com/docs/en/setup) for your system. Open a new terminal and run `claude --version`. Choose one setup method below.
 
-```bash
-curl -fsSL https://claude.ai/install.sh | bash
-```
+## Use CC Switch
 
-## Configure with CC Switch (Recommended)
-
-Open [CC Switch](https://ccswitch.lovable.app) and add a ruoli configuration:
+Follow the [CC Switch import steps](/en/tools/cc-switch) and choose **Claude**. For manual entry, check these values.
 
 | Field | Value |
-|-------|-------|
-| API URL | `https://ruoli.dev` |
-| API Key | Your Key |
+| --- | --- |
+| Request URL | `https://ruoli.dev` |
+| Upstream format | Anthropic Messages (native) |
+| API key | Your complete ruoli key |
+| Primary model | The Claude model ID from Model Square |
 
-Select Claude Code and click Apply.
+Claude Code appends `/v1/messages`. Omit `/v1` from the request URL. Save and activate the provider, then restart Claude Code.
 
-<Warning>The API URL for Claude Code is `https://ruoli.dev`, **without** `/v1`.</Warning>
+## Set up a temporary terminal session
 
-## Switch Models
+Open a fresh terminal. Replace `REPLACE_WITH_MODEL_ID` with the exact model ID before running the commands. At the prompt, enter the ruoli key without a `Bearer` prefix.
 
-Beyond native Claude models, ruoli routes to third-party models like `gpt-5.5`, GLM, Kimi, and DeepSeek. Open **CC Switch → Edit Provider → Model Mapping**, point each Claude alias at the target model, and save — no JSON editing required.
+These commands clear any existing `ANTHROPIC_API_KEY` in this terminal only to avoid sending a second key. Check your Claude settings files for conflicting credentials from other services as well.
 
-<Frame>
-  <img src="/images/cc-switch/models.png" alt="CC Switch Model Mapping" />
-</Frame>
+<CodeGroup>
 
-| Field | Purpose |
-|-------|---------|
-| Main Model | The default model Claude Code calls |
-| Thinking Model | Used when extended / reasoning mode is on |
-| Haiku Default Model | Target model for the `haiku` alias |
-| Sonnet Default Model | Target model for the `sonnet` alias |
-| Opus Default Model | Target model for the `opus` alias |
-
-<Info>Leave these blank if your provider is natively Claude — only fill them in when you want to route aliases to a different model.</Info>
-
-## Disable Attribution Header (Required)
-
-<Warning>
-Claude Code injects a dynamic attribution header (containing session ID and more) into every request by default — this **completely destroys upstream prompt caching**, causing cache hit rates to collapse, costs to spike, and responses to slow down.
-
-**Always disable it**, whether you're using native Claude models or third-party models like GLM / Kimi / DeepSeek.
-</Warning>
-
-In CC Switch → **Edit Provider → Config JSON**, add one line to `env`:
-
-```json
-"CLAUDE_CODE_ATTRIBUTION_HEADER": "0"
+```bash macOS / Linux (Bash, Zsh)
+unset ANTHROPIC_API_KEY
+export ANTHROPIC_BASE_URL='https://ruoli.dev'
+export ANTHROPIC_MODEL='REPLACE_WITH_MODEL_ID'
+printf 'ruoli API Key: '; IFS= read -rs ANTHROPIC_AUTH_TOKEN; printf '\n'
+export ANTHROPIC_AUTH_TOKEN
 ```
 
-<Frame>
-  <img src="/images/cc-switch/json-config.png" alt="Add CLAUDE_CODE_ATTRIBUTION_HEADER in CC Switch JSON" />
-</Frame>
-
-The same applies to manual `~/.claude/settings.json` — see the example below.
-
-## Manual Configuration
-
-Edit `~/.claude/settings.json`:
-
-```json
-{
-  "env": {
-    "ANTHROPIC_BASE_URL": "https://ruoli.dev",
-    "ANTHROPIC_AUTH_TOKEN": "sk-YOUR-KEY",
-    "CLAUDE_CODE_ATTRIBUTION_HEADER": "0"
-  }
-}
+```powershell Windows PowerShell
+Remove-Item Env:ANTHROPIC_API_KEY -ErrorAction SilentlyContinue
+$env:ANTHROPIC_BASE_URL = 'https://ruoli.dev'
+$env:ANTHROPIC_MODEL = 'REPLACE_WITH_MODEL_ID'
+$secureKey = Read-Host 'ruoli API Key' -AsSecureString
+$env:ANTHROPIC_AUTH_TOKEN = [System.Net.NetworkCredential]::new('', $secureKey).Password
+Remove-Variable secureKey
 ```
 
-Or via environment variables:
+</CodeGroup>
 
-```bash
-export ANTHROPIC_BASE_URL=https://ruoli.dev
-export ANTHROPIC_AUTH_TOKEN=sk-YOUR-KEY
-export CLAUDE_CODE_ATTRIBUTION_HEADER=0
-```
+In the same terminal, open your project directory and run `claude`. The settings expire when you close the terminal. For persistent setup, you can manage the key with CC Switch. Keep secrets out of your project’s `.claude/settings.json`.
 
-## Configure Context Compression
+## Check the actual model
 
-Claude Code auto-compresses context at about 83% of the context window by default. If you're using a 1M context window, you can adjust when compression triggers via `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`.
+1. Use `/status` to inspect your connection and `/model` to check the session’s model.
+2. Send **Reply with OK** in a new chat. Check the key and model in ruoli [Usage Logs](https://ruoli.dev/usage-logs/common).
+3. If chat works but a particular task reports an unavailable model, check the model ID in the error. Update that alias under **Model Mapping** in CC Switch as needed.
 
-For example, to trigger compression at 180k tokens (180k / 1000k = 18%):
+| Alias | Environment variable for manual setup |
+| --- | --- |
+| `sonnet` | `ANTHROPIC_DEFAULT_SONNET_MODEL` |
+| `opus` | `ANTHROPIC_DEFAULT_OPUS_MODEL` |
+| `haiku` | `ANTHROPIC_DEFAULT_HAIKU_MODEL` |
 
-Add to the `env` block in `~/.claude/settings.json`:
+Changing the base URL alone leaves model selection unchanged. Aliases can change between versions, and a session selection can override `ANTHROPIC_MODEL`. See [Model configuration](https://code.claude.com/docs/en/model-config).
 
-```json
-{
-  "env": {
-    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "18"
-  }
-}
-```
+## Caching and auto-compaction
 
-Or set a temporary environment variable:
+Both settings below are optional. To change one, merge the relevant field into the existing `env` object in your user-level `~/.claude/settings.json`. Keep your other settings.
 
-```bash
-export CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=18
-```
+<AccordionGroup>
+  <Accordion title="Should I disable the attribution block?">
+    Setting `CLAUDE_CODE_ATTRIBUTION_HEADER` to `"0"` omits the attribution block at the start of the system prompt. Anthropic reports no effect on caching for direct connections to its API. On a gateway, hold the model, route, and prompt prefix steady and compare cache reads over several turns.
 
-| Value | Trigger point (1M window) | Use case |
-|-------|--------------------------|----------|
-| `18` | ~180k tokens | Keep context clean frequently |
-| `50` | ~500k tokens | Balance performance and context |
-| `83` | ~830k tokens (default) | Maximize context utilization |
+    Use this optional setting for a comparison. It does not guarantee more cache hits.
 
-<Warning>You can only set the threshold below 83%. Values above 83% are silently ignored.</Warning>
+    ```json
+    {
+      "env": {
+        "CLAUDE_CODE_ATTRIBUTION_HEADER": "0"
+      }
+    }
+    ```
+  </Accordion>
 
-<Info>**Official Documentation**: [code.claude.com/docs](https://code.claude.com/docs)</Info>
+  <Accordion title="How can I compact a long chat earlier?">
+    `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` takes a percentage from 1 to 100 of the auto-compaction window. It applies only to sessions that support early compaction and cannot raise the threshold above the default. This example selects 50%. The actual trigger depends on the model and session.
+
+    ```json
+    {
+      "env": {
+        "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50"
+      }
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+Restart Claude Code after changes. See [Environment variables](https://code.claude.com/docs/en/env-vars) and [LLM gateways](https://code.claude.com/docs/en/llm-gateway).
