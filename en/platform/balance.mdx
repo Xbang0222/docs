@@ -25,14 +25,14 @@ Run these commands in a system terminal. Wait for the `ruoli API Key` prompt bef
 <CodeGroup>
 
 ```bash macOS / Linux (Bash, Zsh)
-printf 'ruoli API Key: '; IFS= read -rs RUOLI_API_KEY; printf '\n'
 export RUOLI_API_KEY
+printf 'ruoli API Key: '; IFS= read -rs RUOLI_API_KEY; printf '\n'
 ```
 
 ```powershell Windows PowerShell
-$secureKey = Read-Host 'ruoli API Key' -AsSecureString
-$env:RUOLI_API_KEY = [System.Net.NetworkCredential]::new('', $secureKey).Password
-Remove-Variable secureKey
+$env:RUOLI_API_KEY = [System.Net.NetworkCredential]::new(
+  '', (Read-Host 'ruoli API Key' -AsSecureString)
+).Password
 ```
 
 </CodeGroup>

@@ -18,16 +18,16 @@ keywords: ["Codex", "gpt-6.3-astra", "Responses", "Chat Completions", "CC Switch
 | 默认模型 / 实际请求模型 | `gpt-6.3-astra` |
 | API Key | ruoli 密钥原文，无需加 `Bearer` 前缀 |
 
-<Info>Codex 直连时会自行请求 `/v1/responses`。如果目标模型只支持 Chat Completions，请按 [CC Switch 本地路由说明](/tools/cc-switch)转换协议，保留 Codex 端的 `responses` 设置。直接替换 URL 中的单词无法转换请求体和流式回复。</Info>
+<Info>Codex 直连时会在基础地址后追加 `/responses`，最终请求 `https://ruoli.dev/v1/responses`。如果目标模型只支持 Chat Completions，请按 [CC Switch 本地路由说明](/tools/cc-switch)转换协议，保留 Codex 端的 `responses` 设置。直接替换 URL 中的单词无法转换请求体和流式回复。</Info>
 
-## 方法一：用 CC Switch
+## 用 CC Switch 导入
 
 1. 安装 [CC Switch](https://ccswitch.io) 和你要使用的 Codex 客户端。
 2. 在 ruoli 的 **API 密钥**页，打开对应行的菜单，选 **CC Switch**，将应用切到 **Codex**，主模型选择 `gpt-6.3-astra`，点**打开 CC Switch**。
 3. 对照上表检查地址、上游格式和实际请求模型，保存并启用该供应商。若导入列表为空或没有目标模型，先核对分组，再到 CC Switch 里手动添加供应商并填写模型 ID。
 4. 完全退出并重新打开 Codex。新建对话时检查选中的模型，旧会话可能保留之前的选择。
 
-## 方法二：手动配置 CLI
+## 手动配置 CLI
 
 如未安装，请按 [Codex CLI 安装指南](https://learn.chatgpt.com/docs/cli)选择系统对应的方式。已有 Node.js 和 npm 时可运行以下命令。
 
@@ -62,19 +62,19 @@ env_key = "RUOLI_API_KEY"
 <CodeGroup>
 
 ```bash macOS / Linux (Bash, Zsh)
-printf 'ruoli API Key: '; IFS= read -rs RUOLI_API_KEY; printf '\n'
 export RUOLI_API_KEY
+printf 'ruoli API Key: '; IFS= read -rs RUOLI_API_KEY; printf '\n'
 ```
 
 ```powershell Windows PowerShell
-$secureKey = Read-Host 'ruoli API Key' -AsSecureString
-$env:RUOLI_API_KEY = [System.Net.NetworkCredential]::new('', $secureKey).Password
-Remove-Variable secureKey
+$env:RUOLI_API_KEY = [System.Net.NetworkCredential]::new(
+  '', (Read-Host 'ruoli API Key' -AsSecureString)
+).Password
 ```
 
 </CodeGroup>
 
-在**同一终端**进入项目目录并运行 `codex`。关闭终端后需重新设置变量。从桌面图标启动的应用可能读不到终端变量。
+在**同一终端**进入项目目录并运行 `codex`。如果要为本次会话明确指定模型，可运行 `codex --model gpt-6.3-astra`。关闭终端后需重新设置变量。从桌面图标启动的应用可能读不到终端变量。
 
 ## 验证和排错
 

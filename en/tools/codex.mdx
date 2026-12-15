@@ -18,7 +18,7 @@ Find `gpt-6.3-astra` in [Model Square](https://ruoli.dev/pricing), check the Res
 | Default model / actual request model | `gpt-6.3-astra` |
 | API key | The ruoli key without the `Bearer` prefix |
 
-<Info>Codex appends `/responses` to the base URL. If the model only accepts Chat Completions, use [local routing in CC Switch](/en/tools/cc-switch). Keep `responses` on the Codex side. Changing a URL alone won’t convert the request body or streaming events.</Info>
+<Info>Codex appends `/responses` to the base URL and sends requests to `https://ruoli.dev/v1/responses`. If the model only accepts Chat Completions, use [local routing in CC Switch](/en/tools/cc-switch). Keep `responses` on the Codex side. Changing a URL alone won’t convert the request body or streaming events.</Info>
 
 ## Option 1. Use CC Switch
 
@@ -62,19 +62,19 @@ Run the commands for your shell. At the `ruoli API Key` prompt, paste the key an
 <CodeGroup>
 
 ```bash macOS / Linux (Bash, Zsh)
-printf 'ruoli API Key: '; IFS= read -rs RUOLI_API_KEY; printf '\n'
 export RUOLI_API_KEY
+printf 'ruoli API Key: '; IFS= read -rs RUOLI_API_KEY; printf '\n'
 ```
 
 ```powershell Windows PowerShell
-$secureKey = Read-Host 'ruoli API Key' -AsSecureString
-$env:RUOLI_API_KEY = [System.Net.NetworkCredential]::new('', $secureKey).Password
-Remove-Variable secureKey
+$env:RUOLI_API_KEY = [System.Net.NetworkCredential]::new(
+  '', (Read-Host 'ruoli API Key' -AsSecureString)
+).Password
 ```
 
 </CodeGroup>
 
-In the **same terminal**, open your project directory and run `codex`. Set the variable again after closing the terminal. An app launched from a desktop icon may not inherit shell variables.
+In the **same terminal**, open your project directory and run `codex`. To select this model explicitly for one session, run `codex --model gpt-6.3-astra`. Set the variable again after closing the terminal. An app launched from a desktop icon may not inherit shell variables.
 
 ## Verify and troubleshoot
 

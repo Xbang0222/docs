@@ -33,17 +33,17 @@ These commands clear any existing `ANTHROPIC_API_KEY` in this terminal only to a
 unset ANTHROPIC_API_KEY
 export ANTHROPIC_BASE_URL='https://ruoli.dev'
 export ANTHROPIC_MODEL='REPLACE_WITH_MODEL_ID'
-printf 'ruoli API Key: '; IFS= read -rs ANTHROPIC_AUTH_TOKEN; printf '\n'
 export ANTHROPIC_AUTH_TOKEN
+printf 'ruoli API Key: '; IFS= read -rs ANTHROPIC_AUTH_TOKEN; printf '\n'
 ```
 
 ```powershell Windows PowerShell
 Remove-Item Env:ANTHROPIC_API_KEY -ErrorAction SilentlyContinue
 $env:ANTHROPIC_BASE_URL = 'https://ruoli.dev'
 $env:ANTHROPIC_MODEL = 'REPLACE_WITH_MODEL_ID'
-$secureKey = Read-Host 'ruoli API Key' -AsSecureString
-$env:ANTHROPIC_AUTH_TOKEN = [System.Net.NetworkCredential]::new('', $secureKey).Password
-Remove-Variable secureKey
+$env:ANTHROPIC_AUTH_TOKEN = [System.Net.NetworkCredential]::new(
+  '', (Read-Host 'ruoli API Key' -AsSecureString)
+).Password
 ```
 
 </CodeGroup>
